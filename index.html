@@ -1,0 +1,3147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Knitpicky Sweater Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a knitter's chart sheet. Shared setup strip, then three tabs. Stitches and Knitting share one
+   scrolling sheet: Direction, Total Row, Section Row (and Weight per Row when knitting) frozen on the left,
+   needles across, row 1 at the bottom. */
+:root {
+  --bg: #EEF0F3;
+  --paper: #FFFFFF;
+  --paper-2: #F4F6F9;
+  --ink: #1B2430;
+  --ink-2: #566274;
+  --line: #E1E6ED;
+  --line-2: #B3BDCC;
+  --accent: #0B7285;
+  --ok: #2E7D4F;
+  --warn: #B4531A;
+  --hold: #D32F2F;
+  --pt1: #7B61FF; --pt2: #F28C28; --pt3: #14A38B; --pt4: #2F7FE0; --pt5: #D6409F; --pt6: #7FAF1B; --pt7: #A66A3F; --pt8: #C9A400; --pt9: #D0463B;
+  --p1: #1F3A5F; --t1: #FFFFFF;
+  --p2: #D4472E; --t2: #FFFFFF;
+  --p3: #E3A72F; --t3: #1B2430;
+  --p4: #8A3F8F; --t4: #FFFFFF;
+  --shadow: 0 6px 24px rgba(20, 30, 45, .22);
+  --scrim: rgba(15, 22, 32, .5);
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1319; --paper: #171C24; --paper-2: #1C222C; --ink: #E6EAF0; --ink-2: #98A5B8;
+    --line: #262E3B; --line-2: #435068; --accent: #3CC4DA; --ok: #5CC48A; --warn: #F0975F; --hold: #FF6B6B;
+    --p1: #7FA8E8; --t1: #0F1319; --p2: #F2705A; --t2: #0F1319; --p3: #F0BE52; --t3: #0F1319; --p4: #C58BCB; --t4: #0F1319;
+    --shadow: 0 6px 24px rgba(0, 0, 0, .55); --scrim: rgba(0, 0, 0, .66);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1319; --paper: #171C24; --paper-2: #1C222C; --ink: #E6EAF0; --ink-2: #98A5B8;
+  --line: #262E3B; --line-2: #435068; --accent: #3CC4DA; --ok: #5CC48A; --warn: #F0975F; --hold: #FF6B6B;
+  --p1: #7FA8E8; --t1: #0F1319; --p2: #F2705A; --t2: #0F1319; --p3: #F0BE52; --t3: #0F1319; --p4: #C58BCB; --t4: #0F1319;
+  --shadow: 0 6px 24px rgba(0, 0, 0, .55); --scrim: rgba(0, 0, 0, .66);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--font-ui);
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.wrap > * { min-width: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Title row */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { margin: 2px 0 0; font: 12px/1.4 var(--font-num); color: var(--ink-2); }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); transition: background .2s; }
+.status[data-s="saved"] .dot { background: var(--ok); }
+.status[data-s="saving"] .dot { background: var(--p3); }
+.status[data-s="error"] .dot { background: var(--warn); }
+
+/* Setup */
+.setup { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px 12px; }
+.setup h2 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; }
+.setup-grid > * { min-width: 0; }
+@media (min-width: 760px) { .setup-grid > .stack { grid-column: span 2; } }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; font-weight: 600; font-size: 13px; }
+.dopt { margin-left: 6px; font: 500 11px/1 var(--font-ui); color: var(--ink-2); }
+.gtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.gtab { padding: 5px 12px; font: 600 12.5px/1 var(--font-ui); color: var(--ink-2); background: var(--paper); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
+.gtab:hover { color: var(--ink); background: var(--paper-2); }
+.gtab[aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.gline input.tn { width: 5.2em; }
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.home-head { margin-bottom: 12px; }
+.acct { display: flex; align-items: center; gap: 8px; font: 12px var(--font-num); color: var(--ink-2); }
+.home-head h2 { margin: 0; }
+.btn.pri { color: var(--paper); background: var(--ink); border-color: var(--ink); font-weight: 600; }
+.btn.danger { color: var(--warn); }
+.plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.prow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+.pname { flex: 1 1 14rem; min-width: 0; padding: 7px 9px; font: 600 14px/1.2 var(--font-ui); color: var(--ink); background: var(--paper); border: 1px solid transparent; border-radius: 4px; }
+.pname:hover { border-color: var(--line-2); }
+.pname:focus-visible { border-color: var(--accent); }
+.pmeta { font: 12px/1.4 var(--font-num); color: var(--ink-2); }
+.pbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pconf { font-size: 13px; color: var(--ink); }
+.crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.crumb .pname { flex: 0 1 22rem; border-color: var(--line-2); }
+#appView { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+#homeView { min-width: 0; }
+.subh { margin: 16px 0 0; font-size: 13px; font-weight: 600; }
+.pamt { margin-top: 0; font-weight: 600; color: var(--ink); }
+.gline.total { color: var(--ink); font-weight: 600; }
+.gline output { font: 600 14px var(--font-num); }
+.trims { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
+.trims .hint { grid-column: 1 / -1; margin: 0; }
+.conv { font: 500 13px var(--font-num); color: var(--accent); }
+.gline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; color: var(--ink-2); }
+input[type="number"] {
+  width: 4.6rem; padding: 6px 8px; font: 500 13px/1.2 var(--font-num); color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px;
+}
+input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
+.hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); text-wrap: pretty; }
+.zoom { display: flex; flex-direction: column; gap: 8px; }
+.zoom label { font-weight: 600; font-size: 13px; }
+.zoom input[type="range"] { width: 100%; max-width: 280px; accent-color: var(--accent); }
+.derived { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font: 12px/1.5 var(--font-num); color: var(--ink-2); }
+
+/* Pieces and yarn */
+.ptabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ptab { flex: none; padding: 9px 24px; font: 700 15px/1 var(--font-ui); color: var(--ink-2); background: var(--paper); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
+.ptab:hover { color: var(--ink); background: var(--paper-2); }
+.ptab[aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+#piecePanel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.gline input[type="url"], .gline input[type="email"] { flex: 1 1 12rem; min-width: 0; padding: 6px 8px; font: 500 13px/1.2 var(--font-num); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px; }
+.gline select { padding: 5px 6px; font: 500 13px/1.2 var(--font-ui); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px; }
+.lnk { font-size: 13px; font-weight: 600; color: var(--accent); }
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line-2); overflow-x: auto; }
+.tab {
+  flex: none; padding: 10px 18px 9px; font: 600 14px/1 var(--font-ui); color: var(--ink-2); background: transparent;
+  border: 0; border-radius: 6px 6px 0 0; cursor: pointer;
+}
+.tab:hover { color: var(--ink); background: var(--paper-2); }
+.tab[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--accent); }
+.empty { padding: 28px 16px; background: var(--paper); border: 1px dashed var(--line-2); border-radius: 6px; color: var(--ink-2); }
+.empty h2 { margin: 0 0 4px; font-size: 16px; color: var(--ink); }
+.empty p { margin: 0; }
+.work { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* Tools */
+.tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; }
+.grp { display: flex; flex-direction: column; gap: 5px; }
+.glabel { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.gbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sw {
+  width: 30px; height: 30px; padding: 0; border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer;
+  font: 600 13px/1 var(--font-num); background: var(--paper); color: var(--ink);
+}
+.sw[data-c="1"] { background: var(--p1); color: var(--t1); }
+.sw[data-c="2"] { background: var(--p2); color: var(--t2); }
+.sw[data-c="3"] { background: var(--p3); color: var(--t3); }
+.sw[data-c="4"] { background: var(--p4); color: var(--t4); }
+.sw.none { background-image: linear-gradient(to top right, transparent calc(50% - 1px), var(--ink-2) calc(50% - 1px), var(--ink-2) calc(50% + 1px), transparent calc(50% + 1px)); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.sw.st[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn {
+  height: 30px; padding: 0 12px; font: 500 13px/1 var(--font-ui); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer;
+}
+.btn:disabled { opacity: .45; cursor: default; }
+.readout { margin: 0; min-height: 1.4em; font: 12px/1.4 var(--font-num); color: var(--ink-2); }
+
+/* The sheet */
+.sheet {
+  --cw: 20px; --ch: 16px; --n: 147; --rows: 200; --dirw: 34px; --totw: 56px; --secw: 64px; --wtw: 84px; --hfs: 10.5px;
+  position: relative; height: clamp(380px, 72vh, 940px); overflow: auto; overscroll-behavior: contain;
+  background: var(--paper); border: 1px solid var(--line-2); border-radius: 6px; scroll-padding-top: 44px;
+  scroll-padding-left: calc(var(--dirw) + var(--totw) + var(--secw) + 8px);
+}
+.sheet.knit { scroll-padding-left: calc(var(--dirw) + var(--totw) + var(--secw) + var(--wtw) + 8px); }
+.sheet:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sheet.loading { opacity: .55; }
+.sheet-in { width: max-content; min-width: 100%; }
+.head { position: sticky; top: 0; z-index: 5; display: flex; width: max-content; min-width: 100%; background: var(--paper-2); border-bottom: 1px solid var(--line-2); }
+.h-needles { display: flex; flex: none; height: 40px; }
+.nl { flex: none; width: var(--cw); height: 40px; display: flex; justify-content: center; align-items: flex-end; border-left: 1px solid var(--line); }
+.nl span { writing-mode: vertical-rl; transform: rotate(180deg); margin-bottom: 4px; font: 500 var(--hfs)/1 var(--font-num); color: var(--ink-2); white-space: nowrap; }
+.nl.b { border-left-color: var(--line-2); }
+.nl.m span { color: var(--ink); font-weight: 600; }
+.nl.d { border-left-color: var(--accent); }
+.nl.z span { color: var(--accent); font-weight: 600; }
+.h-dir, .h-tot, .h-sec, .h-wt {
+  flex: none; position: sticky; z-index: 3; height: 40px; display: flex; align-items: flex-end; justify-content: center;
+  padding: 0 4px 5px; text-align: center; background: var(--paper-2);
+  font: 600 9.5px/1.15 var(--font-ui); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2);
+}
+.h-dir { width: var(--dirw); left: 0; padding-inline: 0; border-right: 1px solid var(--line); }
+.h-tot { width: var(--totw); left: var(--dirw); border-right: 1px solid var(--line); }
+.h-sec { width: var(--secw); left: calc(var(--dirw) + var(--totw)); border-right: 1px solid var(--line-2); }
+.h-wt { display: none; width: var(--wtw); left: calc(var(--dirw) + var(--totw) + var(--secw)); border-right: 1px solid var(--line-2); }
+.sheet.knit .h-sec { border-right-color: var(--line); }
+.sheet.knit .h-wt { display: flex; }
+
+.body { display: flex; align-items: flex-start; width: max-content; min-width: 100%; }
+.field {
+  position: relative; flex: none; width: calc(var(--cw) * var(--n)); height: calc(var(--ch) * var(--rows));
+  cursor: cell; touch-action: pan-x pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
+}
+.sheet.knit .field { cursor: pointer; }
+.field svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; shape-rendering: crispEdges; }
+.field path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.l-minor { stroke: var(--line); }
+.l-major { stroke: var(--line-2); }
+.l-center { stroke: var(--accent); }
+.px {
+  position: absolute; left: calc(var(--c) * var(--cw)); bottom: calc(var(--r) * var(--ch)); width: var(--cw); height: var(--ch);
+  display: flex; align-items: center; justify-content: center; pointer-events: none; color: var(--ink);
+}
+.px::after { content: attr(data-s); font: 600 max(7px, calc(min(var(--cw), var(--ch)) * .62))/1 var(--font-num); }
+.px.k1 { background: var(--p1); color: var(--t1); box-shadow: inset 0 0 0 1px var(--paper); }
+.px.k2 { background: var(--p2); color: var(--t2); box-shadow: inset 0 0 0 1px var(--paper); }
+.px.k3 { background: var(--p3); color: var(--t3); box-shadow: inset 0 0 0 1px var(--paper); }
+.px.k4 { background: var(--p4); color: var(--t4); box-shadow: inset 0 0 0 1px var(--paper); }
+.px.hold { outline: 2px solid var(--hold); outline-offset: -2px; z-index: 1; }
+.sw[data-h="1"] { border: 2px solid var(--hold); color: var(--hold); }
+.sw[data-h="0"] { background-image: linear-gradient(to top right, transparent calc(50% - 1px), var(--hold) calc(50% - 1px), var(--hold) calc(50% + 1px), transparent calc(50% + 1px)); }
+.band-row, .band-col, .band-sel { position: absolute; pointer-events: none; background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.band-row { left: 0; right: 0; bottom: calc(var(--br, 0) * var(--ch)); height: var(--ch); }
+.band-col { top: 0; bottom: 0; left: calc(var(--bc, 0) * var(--cw)); width: var(--cw); }
+.band-sel { left: 0; right: 0; bottom: calc(var(--sl, 0) * var(--ch)); height: calc(var(--sn, 1) * var(--ch)); background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.band-rect {
+  position: absolute; pointer-events: none; left: calc(var(--rc, 0) * var(--cw)); bottom: calc(var(--rr, 0) * var(--ch));
+  width: calc(var(--rw, 1) * var(--cw)); height: calc(var(--rh, 1) * var(--ch));
+  background: color-mix(in srgb, var(--accent) 14%, transparent); outline: 2px dashed var(--accent); outline-offset: -1px;
+}
+
+.col-dir, .col-tot, .col-sec, .col-wt { flex: none; position: sticky; z-index: 2; background: var(--paper-2); user-select: none; -webkit-user-select: none; }
+.col-dir { width: var(--dirw); left: 0; border-right: 1px solid var(--line); }
+.col-tot { width: var(--totw); left: var(--dirw); border-right: 1px solid var(--line); touch-action: pan-y pinch-zoom; }
+.col-sec { width: var(--secw); left: calc(var(--dirw) + var(--totw)); border-right: 1px solid var(--line-2); }
+.col-wt { display: none; width: var(--wtw); left: calc(var(--dirw) + var(--totw) + var(--secw)); border-right: 1px solid var(--line-2); }
+.sheet.knit .col-sec { border-right-color: var(--line); }
+.sheet.knit .col-wt { display: block; }
+.rw { height: var(--ch); box-shadow: inset 0 -1px 0 var(--line); }
+.rw.mj { box-shadow: inset 0 -1px 0 var(--line-2); }
+.rw.hov { background: color-mix(in srgb, var(--accent) 13%, var(--paper-2)); }
+.rw.sel { background: color-mix(in srgb, var(--accent) 22%, var(--paper-2)); }
+.col-dir .rw { text-align: center; line-height: var(--ch); font: 500 max(8px, min(13px, calc(var(--ch) - 3px)))/var(--ch) var(--font-num); color: var(--ink-2); }
+.col-tot .rw, .col-wt .rw {
+  padding-right: 8px; text-align: right;
+  font: 400 max(7px, min(11px, calc(var(--ch) - 4px)))/var(--ch) var(--font-num); color: var(--ink-2);
+}
+.col-tot .rw { cursor: pointer; }
+.col-wt .rw { color: var(--ink); }
+.col-tot .rw.t10 { font-weight: 600; color: var(--ink); }
+.col-sec input {
+  display: block; width: 100%; height: var(--ch); margin: 0; padding: 0 4px; border: 0; border-radius: 0; background: transparent;
+  text-align: center; color: var(--ink); font: 500 max(7px, min(12px, calc(var(--ch) - 4px)))/1 var(--font-num);
+}
+.col-sec input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--paper); }
+.sheet.knit .rw { cursor: pointer; }
+.sheet.knit .col-sec input { pointer-events: none; }
+
+/* Right-click menus */
+.menu {
+  position: fixed; z-index: 50; min-width: 220px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--paper); border: 1px solid var(--line-2); border-radius: 6px; box-shadow: var(--shadow);
+}
+.menu-title { margin: 0; padding: 4px 8px 6px; font: 12px/1.3 var(--font-num); color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.menu button { padding: 8px 10px; text-align: left; font: 500 13px/1.2 var(--font-ui); color: var(--ink); background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--paper-2); }
+
+/* Row popup */
+.modal {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: var(--scrim);
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.modal-card {
+  width: min(1120px, 100%); max-height: 100%; min-height: min(560px, 100%); overflow: auto; outline: none;
+  display: flex; flex-direction: column; gap: 24px; padding: 24px 28px;
+  background: var(--paper); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: var(--shadow);
+}
+.m-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.m-head h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; }
+.fl { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.fv { font: 500 28px/1.15 var(--font-num); color: var(--ink); overflow-wrap: anywhere; }
+.fv small { font: 500 14px/1.2 var(--font-ui); color: var(--ink-2); }
+.fs { font: 12px/1.3 var(--font-num); color: var(--ink-2); }
+.m-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.m-block h3 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+/* One row of boxes; each box is a set of needles that share the same stitch (or color). Sizes are in em so the row can shrink to fit. */
+.runs { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: .7em; overflow-x: auto; padding-bottom: 6px; font: 600 17px/1 var(--font-num); }
+.run { flex: none; display: flex; gap: .35em; padding: .45em; border: 2px solid var(--ink-2); border-radius: .55em; }
+.run.none { border-style: dashed; border-color: var(--line-2); }
+.chip { display: flex; flex-direction: column; min-width: 3.1em; overflow: hidden; text-align: center; border: 1px solid var(--line-2); border-radius: .25em; }
+.cn { padding: .5em .45em; font-weight: 500; color: var(--ink-2); background: var(--paper-2); border-bottom: 1px solid var(--line-2); }
+.cv { padding: .65em .45em; color: var(--ink); }
+.cv.k0 { color: var(--ink-2); font-weight: 400; }
+.cv.co.k1 { background: var(--p1); color: var(--t1); }
+.cv.co.k2 { background: var(--p2); color: var(--t2); }
+.cv.co.k3 { background: var(--p3); color: var(--t3); }
+.cv.co.k4 { background: var(--p4); color: var(--t4); }
+.chip.dots .cn, .chip.dots .cv { color: var(--ink-2); background: transparent; }
+.chip.dots { border-style: dashed; }
+.chip.dots .cn { background: var(--paper-2); }
+.muted { margin: 0; color: var(--ink-2); font-size: 13px; }
+.m-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.m-foot .hint { margin: 0; }
+
+/* Drafting */
+.draft { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.primary { background: var(--accent); color: var(--paper); border-color: var(--accent); font-weight: 600; }
+.draft-body { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.dsetup { margin: 0; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 6px; min-width: 0; }
+.dsetup legend { padding: 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.dsetup table { width: 100%; border-collapse: collapse; }
+.dsetup th, .dsetup td { padding: 4px 4px; text-align: left; font-weight: 400; vertical-align: middle; }
+.dsetup thead th { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+.dsetup tbody th { font-size: 13px; white-space: nowrap; }
+.dsetup input { width: 4.6em; height: 28px; padding: 0 6px; font: 13px var(--font-num); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px; }
+.dsetup input:disabled { color: var(--ink-2); background: var(--paper-2); border-style: dashed; }
+.dsw { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; vertical-align: -1px; }
+.dgrey { opacity: .5; }
+.dgrey th { color: var(--ink-2); }
+.dcopy { display: none; margin-top: 3px; padding: 2px 8px; font: 600 11px/1.4 var(--font-ui); color: var(--accent); background: var(--paper); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
+.dcopy:hover { background: var(--paper-2); }
+.dsetup[data-piece="back"] .dcopy { display: block; }
+.dcell { font: 11px/1.3 var(--font-num); color: var(--ink-2); }
+.warnTxt { color: var(--warn); }
+.dcanvas { height: clamp(360px, 68vh, 900px); overflow: auto; background: var(--paper); border: 1px solid var(--line-2); border-radius: 6px; overscroll-behavior: contain; }
+.dcanvas svg { display: block; }
+.dbg { fill: var(--paper); }
+.dcanvas path { fill: none; vector-effect: non-scaling-stroke; }
+.g1 { stroke: var(--line); stroke-width: 1; opacity: .6; }
+.g5 { stroke: var(--line); stroke-width: 1; }
+.g10 { stroke: var(--line-2); stroke-width: 1; }
+.gax { stroke: var(--accent); stroke-width: 1.5; }
+.glab text { font: 10px var(--font-num); fill: var(--ink-2); }
+.gout { stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dpt text { font: 600 11px var(--font-ui); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.dpt circle { stroke: var(--paper); stroke-width: 2px; }
+.dpt.drag { cursor: grab; touch-action: none; }
+.dpt.drag:active { cursor: grabbing; }
+.mk { position: absolute; left: calc(var(--c) * var(--cw)); bottom: calc(var(--r) * var(--ch)); width: var(--cw); height: var(--ch); pointer-events: none; outline: 3px solid var(--mc); outline-offset: calc(-3px - var(--i) * 3px); z-index: 1; }
+@media (max-width: 760px) { .draft-body { grid-template-columns: minmax(0, 1fr); } }
+/* Hold */
+.run.hold { border-color: var(--hold); }
+.run.hold .chip { border-color: var(--hold); }
+.run.hold .cn { background: color-mix(in srgb, var(--hold) 14%, var(--paper-2)); }
+.warns { display: flex; flex-direction: column; gap: 10px; }
+.warn { margin: 0; padding: 14px 18px; font-size: 20px; font-weight: 600; line-height: 1.3; border: 2px solid var(--hold); border-radius: 6px; background: color-mix(in srgb, var(--hold) 12%, var(--paper)); }
+.warn::before { content: "Hold \2014 "; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--hold); margin-right: 6px; }
+/* Splits */
+.mrow { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.m-split { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 2px solid var(--accent); border-radius: 6px; font-weight: 600; }
+.m-split .tag { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: var(--accent); color: var(--paper); }
+.alert { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 12px 4px; }
+.a-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.a-title { margin: 0; font-size: 40px; line-height: 1.1; text-wrap: balance; }
+.a-body { margin: 0; max-width: 62ch; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+.bed { display: flex; gap: 10px; align-items: stretch; margin-top: 8px; font: 600 16px/1 var(--font-num); }
+.bed span { flex: 1; padding: 18px; text-align: center; border: 2px dashed var(--line-2); border-radius: 6px; color: var(--ink-2); }
+.bed .bed-gap { flex: 0 0 56px; padding: 0; border: 0; }
+.bed span.on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--paper)); color: var(--ink); }
+.pick-card { width: min(560px, 100%); min-height: 0; }
+.p-title { margin: 0; font-size: 20px; line-height: 1.35; font-weight: 600; }
+.pick-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pick { display: flex; flex-direction: column; gap: 6px; padding: 18px 14px; font: inherit; color: var(--ink); background: var(--paper-2); border: 2px solid var(--line-2); border-radius: 8px; cursor: pointer; text-align: center; }
+.pick.first { border-color: var(--accent); }
+.pick:hover, .pick:focus-visible { background: color-mix(in srgb, var(--accent) 14%, var(--paper-2)); }
+.pk-side { font-size: 20px; font-weight: 600; }
+.pk-note { font-size: 13px; color: var(--ink-2); }
+.rw.msplit { box-shadow: inset 4px 0 0 var(--accent); }
+.sheet.knit .rw.split:not(.sel):not(.hov) { background: color-mix(in srgb, var(--accent) 9%, var(--paper-2)); }
+@media (max-width: 520px) { .pick-btns { grid-template-columns: 1fr; } .a-title { font-size: 30px; } }
+
+/* Pattern check */
+.check { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow: auto; padding: 12px 16px; background: var(--paper); border: 1px solid var(--line-2); border-radius: 6px; }
+.check-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.check-head h2 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.check-sum { flex: 1; min-width: 180px; font-size: 13px; color: var(--ink); }
+.check-sum.fail { color: var(--warn); }
+.check-sum.pass { color: var(--ok); }
+.check.stale #checkBody { opacity: .5; }
+.rule { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.rule-top { display: flex; align-items: baseline; gap: 10px; }
+.rule-top p { margin: 0; font-size: 13px; min-width: 0; text-wrap: pretty; }
+.badge { flex: none; padding: 1px 9px; font: 600 11px/1.6 var(--font-ui); border: 1px solid currentColor; border-radius: 10px; white-space: nowrap; }
+.badge.pass { color: var(--ok); }
+.badge.fail { color: var(--warn); }
+.badge.skip { color: var(--ink-2); }
+.by { font-size: 12px; color: var(--ink-2); }
+.issues { display: flex; flex-wrap: wrap; gap: 6px; }
+.plist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.issue { padding: 4px 8px; font: 500 12px/1.3 var(--font-num); color: var(--ink); text-align: left; background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; }
+.issue.wide { width: 100%; font: 13px/1.4 var(--font-ui); }
+.pnote { font-size: 13px; color: var(--ink); }
+.flag { position: absolute; left: calc(var(--c) * var(--cw)); bottom: calc(var(--r) * var(--ch)); width: var(--cw); height: var(--ch); pointer-events: none; outline: 2px solid var(--warn); outline-offset: -2px; background: color-mix(in srgb, var(--warn) 24%, transparent); }
+.sheet.knit #flagLayer { display: none; }
+.sheet:not(.knit) .rw.bad { background: color-mix(in srgb, var(--warn) 32%, var(--paper-2)); }
+.rules-card { min-height: min(480px, 100%); }
+.rules-text { flex: 1; width: 100%; min-height: 280px; padding: 12px 14px; resize: vertical; font: 14px/1.55 var(--font-num); color: var(--ink); background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script>window.KNITPICKY_SUPABASE = { url: "https://mpfvzoxolizzcihurdzk.supabase.co", key: "sb_publishable_mc-8HvbVeQhcdb94RsG0mA_O9GcZi7x" };</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Knitpicky Sweater Planner</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="status" id="status" data-s="loading" role="status" aria-live="polite"><i class="dot"></i><span id="statusText">Loading saved pattern…</span></div>
+    <div class="acct" id="acct" hidden><span id="acctEmail"></span><button class="btn" id="signOut" type="button">Sign out</button></div>
+  </header>
+
+  <div id="signInView" hidden>
+    <section class="setup" aria-labelledby="siH">
+      <h2 id="siH">Sign in</h2>
+      <p class="hint">Enter your email and we will send you a sign-in link. Sign in with the same email on each laptop and your projects will be there on both.</p>
+      <form id="siForm" class="gline">
+        <input id="siEmail" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address">
+        <button class="btn pri" id="siBtn" type="submit">Email me a sign-in link</button>
+      </form>
+      <p class="hint" id="siMsg" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div id="homeView" hidden>
+    <section class="setup" aria-labelledby="homeH">
+      <div class="home-head">
+        <h2 id="homeH">Projects</h2>
+        <div class="pbtns">
+          <button class="btn" id="importBtn" type="button">Import</button>
+          <button class="btn" id="exportBtn" type="button">Export all</button>
+          <button class="btn pri" id="newProj" type="button">New project</button>
+        </div>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="hint" id="homeEmpty" hidden>No projects yet. Choose New project to start your first sweater.</p>
+      <ul class="plist" id="plist"></ul>
+      <p class="hint" id="homeMsg" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div id="appView">
+  <div class="crumb">
+    <button class="btn" id="homeBtn" type="button">← All projects</button>
+    <input id="projName" class="pname" type="text" maxlength="80" aria-label="Project name" spellcheck="false">
+  </div>
+
+  <section class="setup" aria-labelledby="setupH">
+    <h2 id="setupH">Setup for all pieces</h2>
+    <div class="setup-grid">
+      <div class="stack">
+      <fieldset>
+        <legend>Yarn</legend>
+        <div class="gline">
+          <input id="yarnUrl" type="url" inputmode="url" placeholder="Link to the yarn (https://…)" aria-label="Link to the yarn" maxlength="2000">
+          <a class="lnk" id="yarnOpen" target="_blank" rel="noopener noreferrer" hidden>Open link</a>
+        </div>
+        <div class="gline total">
+          <span>Total yarn used</span>
+          <output id="yarnTotal" for="pieceAmt amtCollar amtBand">0 g</output>
+        </div>
+        <p class="hint">Front + Back + 2 × Sleeve + Collar + 2 × Buttonband, in grams. Enter each amount above its tab.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Gauge from your swatch</legend>
+        <div class="gtabs" role="tablist" aria-label="Swatch type">
+          <button type="button" class="gtab" role="tab" id="gtabStock" data-g="stock" aria-selected="true" aria-controls="gpStock">Stockinette</button>
+          <button type="button" class="gtab" role="tab" id="gtabRib" data-g="rib" aria-selected="false" tabindex="-1" aria-controls="gpRib">Ribbing</button>
+          <button type="button" class="gtab" role="tab" id="gtabInt" data-g="int" aria-selected="false" tabindex="-1" aria-controls="gpInt">Intarsia</button>
+          <button type="button" class="gtab" role="tab" id="gtabTrim" data-g="trim" aria-selected="false" tabindex="-1" aria-controls="gpTrim">Trim</button>
+        </div>
+        <div id="gpStock" role="tabpanel" aria-labelledby="gtabStock">
+          <div class="gline">
+            <input id="stN" type="number" min="0" step="any" inputmode="decimal" aria-label="Stitches counted in swatch">
+            <span>stitches per</span>
+            <input id="stCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch width in cm">
+            <span>cm at</span><input id="gx_stock_t1" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the stitch count"><span>tension</span>
+          </div>
+          <div class="gline">
+            <input id="rwN" type="number" min="0" step="any" inputmode="decimal" aria-label="Rows counted in swatch">
+            <span>rows per</span>
+            <input id="rwCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch height in cm">
+            <span>cm at</span><input id="gx_stock_t2" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the row count"><span>tension</span>
+          </div>
+          <p class="hint" id="gaugeNote">These numbers are an example gauge. Replace them with your own swatch measurements.</p>
+          <h3 class="subh">Hanging weights</h3>
+          <div class="gline">
+            <input id="wG" type="number" min="0" step="any" inputmode="decimal" aria-label="Grams of weight">
+            <span>g per</span>
+            <input id="wN" type="number" min="0" step="any" inputmode="decimal" aria-label="Number of stitches the weight hangs from">
+            <span>stitches</span>
+          </div>
+          <p class="hint" id="weightNote">These numbers are an example. Replace them with the weight you hang and the stitches it hangs from.</p>
+          <p class="hint">Used on Stockinette rows only. A row that alternates K and P stitches, like ribbing, shows no weight in the Knitting tab.</p>
+        </div>
+        <div id="gpRib" role="tabpanel" aria-labelledby="gtabRib" hidden>
+          <div class="gline">
+            <input id="gx_rib_a" type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Knit stitches in the ribbing">
+            <span>x</span>
+            <input id="gx_rib_b" type="number" min="1" max="99" step="1" inputmode="numeric" aria-label="Purl stitches in the ribbing">
+            <span>ribbing</span>
+          </div>
+          <div class="gline">
+            <input id="gx_rib_stN" type="number" min="0" step="any" inputmode="decimal" aria-label="Stitches counted in swatch">
+            <span>stitches per</span>
+            <input id="gx_rib_stCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch width in cm">
+            <span>cm at</span><input id="gx_rib_t1" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the stitch count"><span>tension</span>
+          </div>
+          <div class="gline">
+            <input id="gx_rib_rwN" type="number" min="0" step="any" inputmode="decimal" aria-label="Rows counted in swatch">
+            <span>rows per</span>
+            <input id="gx_rib_rwCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch height in cm">
+            <span>cm at</span><input id="gx_rib_t2" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the row count"><span>tension</span>
+          </div>
+        </div>
+        <div id="gpInt" role="tabpanel" aria-labelledby="gtabInt" hidden>
+          <div class="gline">
+            <input id="gx_int_stN" type="number" min="0" step="any" inputmode="decimal" aria-label="Stitches counted in swatch">
+            <span>stitches per</span>
+            <input id="gx_int_stCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch width in cm">
+            <span>cm at</span><input id="gx_int_t1" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the stitch count"><span>tension</span>
+          </div>
+          <div class="gline">
+            <input id="gx_int_rwN" type="number" min="0" step="any" inputmode="decimal" aria-label="Rows counted in swatch">
+            <span>rows per</span>
+            <input id="gx_int_rwCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch height in cm">
+            <span>cm at</span><input id="gx_int_t2" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the row count"><span>tension</span>
+          </div>
+        </div>
+        <div id="gpTrim" role="tabpanel" aria-labelledby="gtabTrim" hidden>
+          <div class="gline">
+            <span>Trim is knit</span>
+            <select id="gx_trim_dir" aria-label="Direction the trim is knit">
+              <option value="Vertical">Vertical</option><option value="Horizontal">Horizontal</option>
+            </select>
+          </div>
+          <div class="gline">
+            <input id="gx_trim_stN" type="number" min="0" step="any" inputmode="decimal" aria-label="Stitches counted in swatch">
+            <span>stitches per</span>
+            <input id="gx_trim_stCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch width in cm">
+            <span>cm at</span><input id="gx_trim_t1" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the stitch count"><span>tension</span>
+          </div>
+          <div class="gline">
+            <input id="gx_trim_rwN" type="number" min="0" step="any" inputmode="decimal" aria-label="Rows counted in swatch">
+            <span>rows per</span>
+            <input id="gx_trim_rwCm" type="number" min="0" step="any" inputmode="decimal" aria-label="Swatch height in cm">
+            <span>cm at</span><input id="gx_trim_t2" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the row count"><span>tension</span>
+          </div>
+        </div>
+        <p class="hint" id="gaugeScope">The grid, the Drafting tab and the Transfer button use the Stockinette gauge. Ribbing and Intarsia are saved as reference.</p>
+      </fieldset>
+      </div>
+      <fieldset>
+        <legend>Needles</legend>
+        <div class="gline">
+          <span>from</span>
+          <input id="first" type="number" min="-100" max="100" step="1" inputmode="numeric" aria-label="First needle number">
+          <span>to</span>
+          <input id="last" type="number" min="-100" max="100" step="1" inputmode="numeric" aria-label="Last needle number">
+        </div>
+        <p class="hint" id="rangeNote"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Splits</legend>
+        <div class="gline">
+          <span>a gap of</span>
+          <input id="splitGap" type="number" min="1" max="147" step="1" inputmode="numeric" aria-label="Empty needles that separate two sides">
+          <span>empty needles for</span>
+          <input id="splitRows" type="number" min="1" max="200" step="1" inputmode="numeric" aria-label="Rows the gap must last">
+          <span>rows is a split</span>
+        </div>
+        <p class="hint">The Knitting tab finds splits like a neckline with these numbers. To mark one yourself, select rows in the Stitches tab and right-click.</p>
+      </fieldset>
+      <div class="zoom">
+        <label for="zoom">Zoom</label>
+        <input id="zoom" type="range" min="10" max="40" step="1">
+      </div>
+    </div>
+    <p class="derived" id="derived"></p>
+  </section>
+
+  <div class="ptabs" role="tablist" aria-label="Garment pieces" id="ptablist">
+    <button class="ptab" role="tab" id="ptabFront" type="button" data-p="front" aria-selected="true" aria-controls="piecePanel" tabindex="0">Front</button>
+    <button class="ptab" role="tab" id="ptabBack" type="button" data-p="back" aria-selected="false" aria-controls="piecePanel" tabindex="-1">Back</button>
+    <button class="ptab" role="tab" id="ptabSleeve" type="button" data-p="sleeve" aria-selected="false" aria-controls="piecePanel" tabindex="-1">Sleeve</button>
+    <button class="ptab" role="tab" id="ptabTrims" type="button" data-p="trims" aria-selected="false" aria-controls="trimsPanel" tabindex="-1">Trims</button>
+  </div>
+
+  <div id="piecePanel" role="tabpanel" aria-labelledby="ptabFront">
+
+  <div class="gline pamt">
+    <label for="pieceAmt" id="pieceAmtLab">Front amount used</label>
+    <input id="pieceAmt" type="number" min="0" step="any" inputmode="decimal">
+    <span>g</span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Pattern sections" id="tablist">
+    <button class="tab" role="tab" id="tabDraft" type="button" data-m="draft" aria-selected="false" aria-controls="panelDraft" tabindex="-1">Drafting</button>
+    <button class="tab" role="tab" id="tabStitch" type="button" data-m="stitch" aria-selected="true" aria-controls="panelWork" tabindex="0">Stitches</button>
+    <button class="tab" role="tab" id="tabKnit" type="button" data-m="knit" aria-selected="false" aria-controls="panelWork" tabindex="-1">Knitting</button>
+  </div>
+
+  <section class="draft" id="panelDraft" role="tabpanel" aria-labelledby="tabDraft" hidden>
+    <div class="tools" role="toolbar" aria-label="Drafting tools">
+      <div class="grp">
+        <span class="glabel">Show</span>
+        <div class="gbtns" role="group" aria-label="Sides">
+          <button class="btn" id="dRight" type="button" aria-pressed="true">Right side</button>
+          <button class="btn" id="dBoth" type="button" aria-pressed="false">Both sides</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">Mirror</span>
+        <button class="btn" id="dMirror" type="button" title="Shows the left side as a mirror of the right side">Mirror to Left Side</button>
+      </div>
+      <div class="grp">
+        <span class="glabel">Zoom</span>
+        <input id="dZoom" type="range" min="4" max="20" step="1" aria-label="Zoom in pixels per cm">
+      </div>
+      <div class="grp">
+        <span class="glabel">Stitches</span>
+        <button class="btn primary" id="dTransfer" type="button">Transfer to Stitches</button>
+      </div>
+    </div>
+    <p class="readout" id="dNote" aria-live="polite"></p>
+    <div class="draft-body">
+      <fieldset class="dsetup" id="dSetup" data-piece="front">
+        <legend>Setup: control points</legend>
+        <table>
+          <thead><tr><th scope="col">Point</th><th scope="col">X cm</th><th scope="col">Y cm</th><th scope="col">Stitch cell</th></tr></thead>
+          <tbody id="dRows"></tbody>
+        </table>
+        <p class="hint">Edit the right side only: X counts out from the center and Y counts up (negative is down). Drag a dot to move it. The stitch cell column is the needle on each side (rounded up to the next stitch) and the row, with Row 1 at the Bottom Corner. Points marked optional can be left empty, and then they are skipped.</p>
+        <p class="hint warnTxt" id="dStale" hidden>The points or the gauge changed since the last transfer. Click Transfer to Stitches to update the outlines.</p>
+      </fieldset>
+      <div class="dcanvas" id="dCanvas"><svg id="dSvg" role="img" aria-label="Pattern drafting grid in centimeters"></svg></div>
+    </div>
+  </section>
+
+  <section class="work" id="panelWork" role="tabpanel" aria-labelledby="tabStitch">
+    <div class="tools" id="toolsStitch" role="toolbar" aria-label="Stitch tools">
+      <div class="grp">
+        <span class="glabel">Stitch</span>
+        <div class="gbtns" role="group" aria-label="Stitch">
+          <button class="sw st" type="button" data-st="1" aria-pressed="true" aria-label="Knit" title="Knit (key K)">K</button>
+          <button class="sw st" type="button" data-st="2" aria-pressed="false" aria-label="Purl" title="Purl (key P)">P</button>
+          <button class="sw st" type="button" data-st="3" aria-pressed="false" aria-label="Tuck" title="Tuck (key T)">T</button>
+          <button class="sw st" type="button" data-st="0" aria-pressed="false" aria-label="Clear stitch" title="Clear stitch (key X)">&times;</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">Color</span>
+        <div class="gbtns" role="group" aria-label="Color">
+          <button class="sw" type="button" data-c="1" aria-pressed="false" aria-label="Color 1" title="Color 1 (key 1)">1</button>
+          <button class="sw" type="button" data-c="2" aria-pressed="false" aria-label="Color 2" title="Color 2 (key 2)">2</button>
+          <button class="sw" type="button" data-c="3" aria-pressed="false" aria-label="Color 3" title="Color 3 (key 3)">3</button>
+          <button class="sw" type="button" data-c="4" aria-pressed="false" aria-label="Color 4" title="Color 4 (key 4)">4</button>
+          <button class="sw none" type="button" data-c="0" aria-pressed="false" aria-label="No color" title="No color (key 0)"></button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">Hold</span>
+        <div class="gbtns" role="group" aria-label="Hold">
+          <button class="sw" type="button" data-h="1" aria-pressed="false" aria-label="Hold" title="Hold: red outline (key H)">H</button>
+          <button class="sw" type="button" data-h="0" aria-pressed="false" aria-label="No hold" title="Remove hold (key G)"></button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">Edit</span>
+        <div class="gbtns">
+          <button class="btn" id="undo" type="button" disabled title="Undo (Ctrl or Cmd + Z)">Undo</button>
+          <button class="btn" id="mirror" type="button" title="Copies the right half (needle 1 and up) onto the left half (needle 0 and down), flipped around the center. Undo reverses it.">Mirror to Left Half</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">View</span>
+        <div class="gbtns">
+          <button class="btn tL" type="button">Hide left half</button>
+          <button class="btn tR" type="button">Hide right half</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">Rows</span>
+        <div class="gbtns">
+          <button class="btn" id="numBtn" type="button" disabled title="Select rows by clicking or dragging Total Row numbers">Label selected rows 1, 2, 3&hellip;</button>
+          <button class="btn" id="flipBtn" type="button" title="Swap the carriage direction of every row. You can also right-click the Dir column.">Flip directions</button>
+        </div>
+      </div>
+      <div class="grp">
+        <span class="glabel">Check</span>
+        <div class="gbtns">
+          <button class="btn" id="checkBtn" type="button" title="Check the stitches against your Pattern Rules. Right-click to open the rules.">Check Pattern</button>
+          <button class="btn" id="rulesBtn" type="button" title="Open the Pattern Rules text">Edit rules</button>
+        </div>
+      </div>
+    </div>
+    <div class="tools" id="toolsKnit" role="toolbar" aria-label="Knitting view" hidden>
+      <div class="grp">
+        <span class="glabel">View</span>
+        <div class="gbtns">
+          <button class="btn tL" type="button">Hide left half</button>
+          <button class="btn tR" type="button">Hide right half</button>
+        </div>
+      </div>
+    </div>
+    <p class="readout" id="splitInfo" aria-live="polite"></p>
+    <p class="readout" id="readout"></p>
+
+    <section class="check" id="checkPanel" aria-label="Pattern check results" hidden>
+      <div class="check-head">
+        <h2>Pattern check</h2>
+        <span class="check-sum" id="checkSum" role="status"></span>
+        <button class="btn" id="checkClose" type="button">Close</button>
+      </div>
+      <div id="checkBody"></div>
+    </section>
+
+    <div class="sheet loading" id="sheet" inert>
+      <div class="sheet-in">
+        <div class="head">
+          <div class="h-dir" id="hDir" title="Carriage direction. Right-click to flip all directions." aria-label="Carriage direction">Dir</div>
+          <div class="h-tot" title="Click or drag to select rows">Total Row</div>
+          <div class="h-sec">Section Row</div>
+          <div class="h-wt">Weight per Row</div>
+          <div class="h-needles" id="hNeedles"></div>
+        </div>
+        <div class="body">
+          <div class="col-dir" id="colDir" title="Carriage direction. Right-click to flip all directions."></div>
+          <div class="col-tot" id="colTot"></div>
+          <div class="col-sec" id="colSec"></div>
+          <div class="col-wt" id="colWt"></div>
+          <div class="field" id="field">
+            <svg id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path class="l-minor" id="lMinor"></path>
+              <path class="l-major" id="lMajor"></path>
+              <path class="l-center" id="lCenter"></path>
+            </svg>
+            <div class="band-sel" id="bandSel" hidden></div>
+            <div id="cellsLayer"></div>
+            <div id="flagLayer"></div>
+            <div id="marksLayer"></div>
+            <div class="band-row" id="bandRow" hidden></div>
+            <div class="band-col" id="bandCol" hidden></div>
+            <div class="band-rect" id="bandRect" hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <div id="trimsPanel" class="trims" role="tabpanel" aria-labelledby="ptabTrims" hidden>
+    <p class="hint" id="trimsNote"></p>
+    <section class="setup" aria-labelledby="trH_collar">
+      <h2 id="trH_collar">Collar</h2>
+      <div class="gline">
+        <input id="tr_collar_w" type="number" min="0" step="any" inputmode="decimal" aria-label="Collar width in cm">
+        <span>cm Width</span><span class="conv" id="trc_collar_w"></span>
+      </div>
+      <div class="gline">
+        <input id="tr_collar_l" type="number" min="0" step="any" inputmode="decimal" aria-label="Collar length in cm">
+        <span>cm Length</span><span class="conv" id="trc_collar_l"></span>
+      </div>
+      <div class="gline">
+        <label for="amt_collar">Amount used</label>
+        <input id="amt_collar" type="number" min="0" step="any" inputmode="decimal">
+        <span>g</span>
+      </div>
+    </section>
+    <section class="setup" aria-labelledby="trH_band">
+      <h2 id="trH_band">Buttonband</h2>
+      <div class="gline">
+        <input id="tr_band_w" type="number" min="0" step="any" inputmode="decimal" aria-label="Buttonband width in cm">
+        <span>cm Width</span><span class="conv" id="trc_band_w"></span>
+      </div>
+      <div class="gline">
+        <input id="tr_band_l" type="number" min="0" step="any" inputmode="decimal" aria-label="Buttonband length in cm">
+        <span>cm Length</span><span class="conv" id="trc_band_l"></span>
+      </div>
+      <div class="gline">
+        <label for="amt_band">Amount used</label>
+        <input id="amt_band" type="number" min="0" step="any" inputmode="decimal">
+        <span>g (one band, counted twice)</span>
+      </div>
+    </section>
+  </div>
+  </div>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden>
+  <p class="menu-title" id="menuTitle"></p>
+  <button type="button" role="menuitem" id="menuNumber">Label 1, 2, 3&hellip; from the bottom</button>
+  <button type="button" role="menuitem" id="menuClear">Clear labels</button>
+  <button type="button" role="menuitem" id="menuSplit">Mark rows as a split</button>
+  <button type="button" role="menuitem" id="menuNoSplit">Mark rows as not a split</button>
+  <button type="button" role="menuitem" id="menuAutoSplit">Find splits automatically in these rows</button>
+</div>
+<div class="menu" id="menuDir" role="menu" hidden>
+  <button type="button" role="menuitem" id="menuFlip">Flip all directions</button>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1">
+    <div class="m-head">
+      <h2 id="mTitle">Row detail</h2>
+      <button class="btn" id="mClose" type="button">Close (Esc)</button>
+    </div>
+    <div class="mrow" id="mRowView">
+      <p class="m-split" id="mSplit" hidden></p>
+      <div class="warns" id="mWarns" hidden>
+        <p class="warn">Set carriage to = levers</p>
+        <p class="warn">Remember to wrap yarn around first held needle</p>
+      </div>
+      <div class="facts">
+        <div class="fact"><span class="fl">Direction</span><span class="fv" id="mDir"></span><span class="fs" id="mDirNote"></span></div>
+        <div class="fact"><span class="fl">Total Row</span><span class="fv" id="mTot"></span></div>
+        <div class="fact"><span class="fl">Section Row</span><span class="fv" id="mSec"></span></div>
+        <div class="fact"><span class="fl">Weight per Row</span><span class="fv" id="mWt"></span><span class="fs" id="mCount"></span></div>
+      </div>
+      <div class="m-block">
+        <h3>Needles and stitches</h3>
+        <div class="runs" id="mStitches"></div>
+      </div>
+      <div class="m-block">
+        <h3>Colors</h3>
+        <div class="runs" id="mColors"></div>
+        <p class="muted" id="mNoColor" hidden>No colors in this row.</p>
+      </div>
+    </div>
+    <div class="alert" id="mAlert" hidden>
+      <p class="a-kicker" id="aKicker"></p>
+      <h3 class="a-title" id="aTitle"></h3>
+      <p class="a-body" id="aBody"></p>
+      <div class="bed" aria-hidden="true"><span id="bedL">Left</span><span class="bed-gap"></span><span id="bedR">Right</span></div>
+    </div>
+    <div class="m-foot">
+      <div class="gbtns">
+        <button class="btn" id="mPrev" type="button">Previous</button>
+        <button class="btn" id="mNext" type="button">Next</button>
+      </div>
+      <p class="hint" id="mNote">Enter: next. Shift+Enter: previous. Esc: close.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="pickModal" hidden>
+  <div class="modal-card pick-card" role="dialog" aria-modal="true" aria-labelledby="pQ" tabindex="-1">
+    <h2 class="p-title" id="pQ"></h2>
+    <div class="pick-btns">
+      <button class="pick" id="pLeft" type="button"><span class="pk-side"></span><span class="pk-note"></span></button>
+      <button class="pick" id="pRight" type="button"><span class="pk-side"></span><span class="pk-note"></span></button>
+    </div>
+    <div class="m-foot"><button class="btn" id="pClose" type="button">Cancel (Esc)</button><p class="hint">Left and Right arrow keys choose.</p></div>
+  </div>
+</div>
+
+<div class="modal" id="rulesModal" hidden>
+  <div class="modal-card rules-card" id="rulesCard" role="dialog" aria-modal="true" aria-labelledby="rTitle" tabindex="-1">
+    <div class="m-head">
+      <h2 id="rTitle">Pattern Rules</h2>
+      <button class="btn" id="rClose" type="button">Done (Esc)</button>
+    </div>
+    <p class="muted">Write one numbered rule per line. Check Pattern reads this text each time you run it. Rules about missing stitches and carriage direction are checked exactly. Any other rule is passed to Claude, which can make mistakes.</p>
+    <textarea class="rules-text" id="rulesText" spellcheck="false" aria-label="Pattern Rules"></textarea>
+    <div class="m-foot">
+      <button class="btn" id="rReset" type="button">Reset to starting rules</button>
+      <p class="hint" id="rNote">Changes save with your pattern.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const ROWS = 200;
+  const EXT_MIN = -100, EXT_MAX = 100, EXT_N = EXT_MAX - EXT_MIN + 1; // storage covers needles -100..100
+  const DEFAULTS = { stN: 22, stCm: 10, rwN: 30, rwCm: 10, wG: 5, wN: 20, first: -72, last: 74, zoom: 16, splitGap: 1, splitRows: 2 };
+  const MAXV = { stN: 1000, stCm: 1000, rwN: 1000, rwCm: 1000, wG: 100000, wN: 100000 };
+  const LETTERS = ".KPT";                         // stitch layer: 0 none, 1 K, 2 P, 3 T (tuck)
+  const NAMES = ["", "Knit", "Purl", "Tuck"];
+  const RULE2 = "You can only decrease >1 stitch on the same side the carriage is coming from (e.g. if the carriage is going right to left, you can only decrease >1 stitch on the right side). You can decrease 1 stitch on either side.";
+  const HOLD_RULE = "For each row, Hold stitches must be at the opposite side of the carriage (e.g. if the carriage is going right to left, Hold must happen at the left side)";
+  const DEFAULT_RULES =
+    "Pattern Rules:\n\n" +
+    "1. No missing stitches (empty box surrounded on 3 or 4 sides by stitches)\n" +
+    "2. " + RULE2 + "\n" +
+    "3. " + HOLD_RULE + "\n";
+  const HASH = { draft: "drafting", stitch: "stitches", knit: "knitting" };
+  const FROM_HASH = { drafting: "draft", stitches: "stitch", knitting: "knit" };
+  const LS_KEY = "pattern-planner-70d";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const fmtN = (n) => (n < 0 ? "−" + (-n) : String(n));
+  const fmtG = (x) => String(+x.toFixed(3));
+  const digits = (s) => String(s).replace(/\D/g, "").slice(0, 3);
+
+  const sheet = $("sheet"), field = $("field"), cellsLayer = $("cellsLayer"), hNeedles = $("hNeedles");
+  const colDir = $("colDir"), colTot = $("colTot"), colSec = $("colSec"), colWt = $("colWt");
+  const bandRow = $("bandRow"), bandCol = $("bandCol"), bandSel = $("bandSel"), bandRect = $("bandRect");
+  const readout = $("readout"), undoBtn = $("undo"), numBtn = $("numBtn");
+  const menu = $("menu"), menuDir = $("menuDir"), modal = $("modal"), modalCard = $("modalCard");
+  const panelDraft = $("panelDraft"), panelWork = $("panelWork");
+  const checkBtn = $("checkBtn"), checkPanel = $("checkPanel"), checkBody = $("checkBody"), checkSum = $("checkSum"), flagLayer = $("flagLayer");
+  const rulesModal = $("rulesModal"), rulesCard = $("rulesCard"), rulesArea = $("rulesText");
+
+  const g = { ...DEFAULTS };
+  const stitches = new Uint8Array(ROWS * EXT_N);   // index: row * EXT_N + (needle - EXT_MIN)
+  const colors = new Uint8Array(ROWS * EXT_N);     // 0 = no color, 1..4
+  const holds = new Uint8Array(ROWS * EXT_N);      // 0 = normal, 1 = needle goes to hold position
+  const layers = [stitches, colors, holds];
+  const section = new Array(ROWS).fill("");
+  const dirEls = [], totEls = [], secEls = [], wtEls = [], secInputs = [];
+  const rowEls = (r) => [dirEls[r], totEls[r], secEls[r], wtEls[r]];
+  const cellEls = new Map();
+  const colOf = new Int16Array(EXT_N).fill(-1);    // needle -> visible column, -1 when hidden
+  let vis = [];                                    // visible needles, left to right
+  let hideL = false, hideR = false;                // left half = needles <= 0, right half = needles >= 1
+  let flipDir = false;                             // false: odd rows run left to right
+  const brush = { s: 1, c: null, h: null };                 // null = leave that layer alone
+  let metrics = { cw: 20, ch: 16, stPerCm: 2.2, rwPerCm: 3 };
+  let mode = null, needHome = true, savedScroll = null;
+  let rulesText = DEFAULT_RULES;
+  let flags = [], badRows = new Set(), hasCheck = false;
+  const yarn = { url: "" };
+  const amts = { front: "", back: "", sleeve: "", collar: "", band: "" };   // grams used, for each piece and trim
+  const trims = { collar: { w: "", l: "" }, band: { w: "", l: "" } };        // centimetres
+  const DIRS = ["Vertical", "Horizontal"];
+  const isLink = (u) => /^https?:\/\/\S+$/i.test(u);
+  const gxBlank = () => ({ stN: "", stCm: "", rwN: "", rwCm: "", t1: "", t2: "" });
+  const gx = { stock: { t1: "", t2: "" }, rib: { ...gxBlank(), a: 1, b: 1 }, int: gxBlank(), trim: { ...gxBlank(), dir: "Vertical" } };
+  let loaded = false, dirty = false, canSave = false, store = null, gaugeTouched = false, weightTouched = false;
+
+  const idxOf = (r, needle) => r * EXT_N + (needle - EXT_MIN);
+
+  /* ---------- direction ---------- */
+  const dirRight = (r) => ((r + 1) % 2 === 1) !== flipDir;
+  const dirChar = (r) => (dirRight(r) ? "→" : "←");
+  function updateDirs() { for (let r = 0; r < ROWS; r++) dirEls[r].textContent = dirChar(r); }
+  function flipAll() { flipDir = !flipDir; updateDirs(); invalidateCheck(); markDirty(); refreshOpenPopup(); }
+
+  /* ---------- visible columns ---------- */
+  function buildVis() {
+    colOf.fill(-1); vis = [];
+    for (let nd = g.first; nd <= g.last; nd++) {
+      if ((nd <= 0 && hideL) || (nd > 0 && hideR)) continue;
+      colOf[nd - EXT_MIN] = vis.length; vis.push(nd);
+    }
+  }
+  function anyVisible(hl, hr) {
+    for (let nd = g.first; nd <= g.last; nd++) if (!((nd <= 0 && hl) || (nd > 0 && hr))) return true;
+    return false;
+  }
+  function updateHalfButtons() {
+    const offL = !hideL && !anyVisible(true, hideR), offR = !hideR && !anyVisible(hideL, true);
+    document.querySelectorAll(".tL").forEach((b) => { b.textContent = hideL ? "Show left half" : "Hide left half"; b.disabled = offL; });
+    document.querySelectorAll(".tR").forEach((b) => { b.textContent = hideR ? "Show right half" : "Hide right half"; b.disabled = offR; });
+  }
+  function layoutColumns() {
+    buildVis();
+    if (!vis.length) { hideL = hideR = false; buildVis(); }
+    hover(null); buildHeader(); applyLayout(); renderAllCells(); renderFlags(); renderMarks(); updateHalfButtons();
+  }
+
+  /* ---------- sizing from gauge ---------- */
+  function computeMetrics() {
+    const stPerCm = g.stN / g.stCm, rwPerCm = g.rwN / g.rwCm;
+    const ratio = rwPerCm / stPerCm;                // cell width : cell height
+    const ch = Math.max(g.zoom, 10 / ratio);        // never let cells get narrower than 10px
+    return { cw: ch * ratio, ch, stPerCm, rwPerCm };
+  }
+  function keepScroll(fn) {
+    const fx = (sheet.scrollLeft + sheet.clientWidth / 2) / (sheet.scrollWidth || 1);
+    const fy = (sheet.scrollTop + sheet.clientHeight / 2) / (sheet.scrollHeight || 1);
+    fn();
+    sheet.scrollLeft = fx * sheet.scrollWidth - sheet.clientWidth / 2;
+    sheet.scrollTop = fy * sheet.scrollHeight - sheet.clientHeight / 2;
+  }
+  function applyLayout() {
+    const m = (metrics = computeMetrics());
+    const s = sheet.style;
+    s.setProperty("--cw", m.cw + "px");
+    s.setProperty("--ch", m.ch + "px");
+    s.setProperty("--n", vis.length);
+    s.setProperty("--rows", ROWS);
+    s.setProperty("--hfs", Math.max(7, Math.min(11, m.cw - 4)) + "px");
+    drawLines(m);
+    updateText(m);
+  }
+  function drawLines(m) {
+    const n = vis.length, W = +(n * m.cw).toFixed(2), H = +(ROWS * m.ch).toFixed(2);
+    $("lines").setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let minor = "", major = "", center = "";
+    for (let i = 0; i <= n; i++) {
+      const x = +(i * m.cw).toFixed(2), seg = `M${x} 0V${H}`, nd = vis[i];
+      if (i < n && nd === 1) center += seg;                  // divider between the halves
+      else if (i < n && (nd - 1) % 10 === 0) major += seg;   // 11|10, 21|20 ... and -9|-10, -19|-20 ...
+      else minor += seg;
+    }
+    for (let k = 0; k <= ROWS; k++) {
+      const y = +(H - k * m.ch).toFixed(2), seg = `M0 ${y}H${W}`;
+      if (k % 10 === 0) major += seg; else minor += seg;
+    }
+    $("lMinor").setAttribute("d", minor);
+    $("lMajor").setAttribute("d", major);
+    $("lCenter").setAttribute("d", center);
+  }
+  function updateText(m) {
+    const total = g.last - g.first + 1;
+    $("sub").textContent = `${trimsOn ? "Trims" : cap(curPiece)} · ${total} needles, ${fmtN(g.first)} to ${fmtN(g.last)} · ${ROWS} rows`;
+    $("rangeNote").textContent = `${total} needles in this range.`;
+    $("derived").textContent =
+      `Each cell is ${(10 / m.stPerCm).toFixed(1)} mm wide × ${(10 / m.rwPerCm).toFixed(1)} mm tall. ` +
+      `Finished size at this gauge: ${(total / m.stPerCm).toFixed(1)} cm wide × ${(ROWS / m.rwPerCm).toFixed(1)} cm tall. ` +
+      `Weight: ${fmtG(g.wG / g.wN)} g per stitch.`;
+    if (mode === "draft") drawDraftTable();
+    $("gaugeNote").hidden = gaugeTouched;
+    $("weightNote").hidden = weightTouched;
+  }
+
+  /* ---------- weights ---------- */
+  function stitchCount(r, from = g.first, to = g.last) {
+    let n = 0;
+    for (let nd = from; nd <= to; nd++) if (stitches[idxOf(r, nd)]) n++;
+    return n;
+  }
+  // A row is ribbing when its knit and purl stitches alternate in short runs (at least 4 runs, none longer than 6). Held needles and tucks are ignored.
+  function isRibbingRow(r) {
+    let runs = 0, len = 0, last = 0;
+    for (let nd = g.first; nd <= g.last; nd++) {
+      const v = stitches[idxOf(r, nd)];
+      if (v !== 1 && v !== 2) continue;
+      if (v === last) { if (++len > 6) return false; } else { runs++; last = v; len = 1; }
+    }
+    return runs >= 4;
+  }
+  const rowWeight = (r) => stitchCount(r) * (g.wG / g.wN);
+  function renderWeights() { for (let r = 0; r < ROWS; r++) wtEls[r].textContent = isRibbingRow(r) ? "–" : rowWeight(r).toFixed(1) + " g"; }
+
+  /* ---------- building the sheet ---------- */
+  function buildHeader() {
+    const frag = document.createDocumentFragment();
+    for (const nd of vis) {
+      const d = document.createElement("div");
+      d.className = "nl" + (nd % 10 === 0 ? " m" : "") + ((nd - 1) % 10 === 0 ? " b" : "") + (nd === 0 ? " z" : "") + (nd === 1 ? " d" : "");
+      d.appendChild(el("span", "", fmtN(nd)));
+      frag.appendChild(d);
+    }
+    hNeedles.replaceChildren(frag);
+  }
+  function buildSide() {
+    const dirF = document.createDocumentFragment(), totF = document.createDocumentFragment();
+    const secF = document.createDocumentFragment(), wtF = document.createDocumentFragment();
+    for (let k = ROWS; k >= 1; k--) {            // top of the sheet is the last row, row 1 sits at the bottom
+      const r = k - 1, mj = (k - 1) % 10 === 0 ? " mj" : "";
+      const d = el("div", "rw" + mj, dirChar(r));
+      const t = el("div", "rw" + mj + (k % 10 === 0 ? " t10" : ""), String(k));
+      const s = el("div", "rw" + mj);
+      const w = el("div", "rw" + mj, "0.0 g");
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.maxLength = 3; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.inputMode = "numeric"; inp.pattern = "[0-9]*";
+      inp.dataset.r = r;
+      inp.setAttribute("aria-label", `Section row for total row ${k}`);
+      s.appendChild(inp);
+      d.dataset.r = r; t.dataset.r = r; s.dataset.r = r; w.dataset.r = r;
+      dirEls[r] = d; totEls[r] = t; secEls[r] = s; wtEls[r] = w; secInputs[r] = inp;
+      dirF.appendChild(d); totF.appendChild(t); secF.appendChild(s); wtF.appendChild(w);
+    }
+    colDir.replaceChildren(dirF);
+    colTot.replaceChildren(totF);
+    colSec.replaceChildren(secF);
+    colWt.replaceChildren(wtF);
+  }
+  function syncEl(idx) {
+    const col = idx % EXT_N, r = Math.floor(idx / EXT_N), st = stitches[idx], co = colors[idx], ho = holds[idx], c = colOf[col];
+    let e = cellEls.get(idx);
+    if ((!st && !co && !ho) || c < 0) { if (e) { e.remove(); cellEls.delete(idx); } return; }
+    if (!e) {
+      e = document.createElement("i");
+      e.style.setProperty("--c", c);
+      e.style.setProperty("--r", r);
+      cellEls.set(idx, e);
+      cellsLayer.appendChild(e);
+    }
+    e.className = "px k" + co + (ho ? " hold" : "");
+    e.dataset.s = st ? LETTERS[st] : "";
+  }
+  function renderAllCells() {
+    cellsLayer.replaceChildren(); cellEls.clear();
+    for (let r = 0; r < ROWS; r++) for (const nd of vis) { const idx = idxOf(r, nd); if (stitches[idx] || colors[idx] || holds[idx]) syncEl(idx); }
+  }
+  const syncSectionInputs = () => { for (let r = 0; r < ROWS; r++) secInputs[r].value = section[r]; };
+  const syncControls = () => { for (const k of ["stN", "stCm", "rwN", "rwCm", "wG", "wN", "first", "last", "zoom", "splitGap", "splitRows"]) $(k).value = g[k]; };
+
+  /* ---------- painting ---------- */
+  const undoStack = [];
+  function setLayer(layer, idx, val, rec) {
+    const arr = layers[layer], old = arr[idx];
+    if (old === val) return;
+    if (rec) rec.push(layer, idx, old);
+    arr[idx] = val;
+    syncEl(idx);
+  }
+  function endStroke(rec) {
+    if (!rec.length) return;
+    undoStack.push(rec);
+    if (undoStack.length > 100) undoStack.shift();
+    undoBtn.disabled = false;
+    invalidateCheck();
+    markDirty();
+  }
+  function undo() {
+    const rec = undoStack.pop();
+    if (!rec) return;
+    for (let i = rec.length - 3; i >= 0; i -= 3) setLayer(rec[i], rec[i + 1], rec[i + 2], null);
+    undoBtn.disabled = undoStack.length === 0;
+    invalidateCheck();
+    markDirty();
+  }
+  // Each active brush layer sets its value, or clears it when the first cell already holds that value.
+  const actionsFor = (idx) => ({
+    s: brush.s === null ? null : stitches[idx] === brush.s ? 0 : brush.s,
+    c: brush.c === null ? null : colors[idx] === brush.c ? 0 : brush.c,
+    h: brush.h === null ? null : holds[idx] === brush.h ? 0 : brush.h,
+  });
+  function applyAct(idx, act, rec) {
+    if (act.s !== null) setLayer(0, idx, act.s, rec);
+    if (act.c !== null) setLayer(1, idx, act.c, rec);
+    if (act.h !== null) setLayer(2, idx, act.h, rec);
+  }
+  function cellFromEvent(e, clamp) {
+    const b = field.getBoundingClientRect(), n = vis.length;
+    let c = Math.floor((e.clientX - b.left) / metrics.cw), rt = Math.floor((e.clientY - b.top) / metrics.ch);
+    if (clamp) { c = Math.min(n - 1, Math.max(0, c)); rt = Math.min(ROWS - 1, Math.max(0, rt)); }
+    else if (c < 0 || c >= n || rt < 0 || rt >= ROWS) return null;
+    return { c, r: ROWS - 1 - rt };
+  }
+
+  // Shift-click fills the block between the last painted cell (the anchor) and the clicked cell.
+  let stroke = null, tap = null, anchor = null;
+  const anchorCol = () => (anchor ? colOf[anchor.nd - EXT_MIN] : -1);
+  function rectBounds(p) {
+    const ac = anchorCol();
+    return { c0: Math.min(ac, p.c), c1: Math.max(ac, p.c), r0: Math.min(anchor.r, p.r), r1: Math.max(anchor.r, p.r) };
+  }
+  function fillRect(b) {
+    let allS = true, allC = true, allH = true;                  // a block that already holds the brush toggles it off
+    for (let r = b.r0; r <= b.r1; r++) for (let c = b.c0; c <= b.c1; c++) {
+      const idx = idxOf(r, vis[c]);
+      if (stitches[idx] !== brush.s) allS = false;
+      if (colors[idx] !== brush.c) allC = false;
+      if (holds[idx] !== brush.h) allH = false;
+    }
+    const act = { s: brush.s === null ? null : allS ? 0 : brush.s, c: brush.c === null ? null : allC ? 0 : brush.c, h: brush.h === null ? null : allH ? 0 : brush.h };
+    const rec = [];
+    for (let r = b.r0; r <= b.r1; r++) for (let c = b.c0; c <= b.c1; c++) applyAct(idxOf(r, vis[c]), act, rec);
+    endStroke(rec);
+  }
+
+  field.addEventListener("pointerdown", (e) => {
+    if (mode !== "stitch") return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    closeMenus(); clearSel();
+    const p = cellFromEvent(e, false);
+    if (!p) return;
+    if (brush.s === null && brush.c === null && brush.h === null) { flash("Pick a stitch, a color or hold first."); return; }
+    if (e.pointerType === "touch") { tap = { x: e.clientX, y: e.clientY, t: performance.now(), p }; return; }
+    if (e.shiftKey && anchorCol() >= 0) {
+      e.preventDefault();
+      fillRect(rectBounds(p));
+      anchor = { r: p.r, nd: vis[p.c] };
+      bandRect.hidden = true;
+      return;
+    }
+    e.preventDefault();
+    field.setPointerCapture(e.pointerId);
+    const idx = idxOf(p.r, vis[p.c]);
+    stroke = { act: actionsFor(idx), rec: [], last: p };
+    applyAct(idx, stroke.act, stroke.rec);
+  });
+  field.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    const hp = cellFromEvent(e, false);
+    hover(hp);
+    if (mode !== "stitch") return;
+    if (!stroke && hp && e.shiftKey && anchorCol() >= 0) {
+      const b = rectBounds(hp), st = field.style;
+      st.setProperty("--rc", b.c0); st.setProperty("--rr", b.r0);
+      st.setProperty("--rw", b.c1 - b.c0 + 1); st.setProperty("--rh", b.r1 - b.r0 + 1);
+      bandRect.hidden = false;
+      readout.textContent = `Shift-click to fill ${b.c1 - b.c0 + 1} × ${b.r1 - b.r0 + 1} cells`;
+    } else bandRect.hidden = true;
+    if (!stroke) return;
+    const p = cellFromEvent(e, true), s = stroke;
+    const dc = p.c - s.last.c, dr = p.r - s.last.r, steps = Math.max(Math.abs(dc), Math.abs(dr));
+    for (let i = 1; i <= steps; i++) {
+      const c = Math.round(s.last.c + (dc * i) / steps), r = Math.round(s.last.r + (dr * i) / steps);
+      applyAct(idxOf(r, vis[c]), s.act, s.rec);
+    }
+    s.last = p;
+  });
+  const finishStroke = () => {
+    if (!stroke) return;
+    anchor = { r: stroke.last.r, nd: vis[stroke.last.c] };
+    endStroke(stroke.rec);
+    stroke = null;
+  };
+  field.addEventListener("pointerup", (e) => {
+    if (e.pointerType === "touch" && tap) {
+      if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 500) {
+        const idx = idxOf(tap.p.r, vis[tap.p.c]), rec = [];
+        applyAct(idx, actionsFor(idx), rec);
+        anchor = { r: tap.p.r, nd: vis[tap.p.c] };
+        endStroke(rec);
+      }
+      tap = null;
+      return;
+    }
+    finishStroke();
+  });
+  field.addEventListener("pointercancel", () => { tap = null; finishStroke(); });
+  field.addEventListener("pointerleave", (e) => { if (!stroke && e.pointerType !== "touch") hover(null); });
+  field.addEventListener("contextmenu", (e) => {
+    if (mode !== "stitch") return;
+    const p = cellFromEvent(e, false), rg = selRange();
+    if (p && rg && p.r >= rg[0] && p.r <= rg[1]) { e.preventDefault(); openMenu(e.clientX, e.clientY); }
+  });
+
+  /* ---------- hover readout ---------- */
+  let hovR = -1, flashTimer = null;
+  function idleText() {
+    const rg = selRange();
+    if (mode === "knit") {
+      return rg ? `Row ${rg[0] + 1} highlighted. Press Enter to open it.` : "Click a row to see it in detail. With the table focused, arrow keys move between rows and Enter opens one.";
+    }
+    if (rg) return `${rg[0] === rg[1] ? "Row " + (rg[0] + 1) : "Rows " + (rg[0] + 1) + " to " + (rg[1] + 1)} selected. Right-click to label them 1, 2, 3… from the bottom.`;
+    if (brush.s === null && brush.c === null && brush.h === null) return "Pick a stitch, a color or hold to start painting.";
+    return "Click or drag to paint. Shift-click fills a block from the last cell you painted. Drag Total Row numbers to select rows.";
+  }
+  function flash(msg) {
+    readout.textContent = msg;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { if (hovR < 0) readout.textContent = idleText(); }, 3500);
+  }
+  function hover(p) {
+    if (hovR >= 0) { rowEls(hovR).forEach((e) => e.classList.remove("hov")); hovR = -1; }
+    if (!p) { bandRow.hidden = true; bandCol.hidden = true; bandRect.hidden = true; readout.textContent = idleText(); return; }
+    clearTimeout(flashTimer);
+    field.style.setProperty("--br", p.r);
+    field.style.setProperty("--bc", p.c);
+    bandRow.hidden = false; bandCol.hidden = false;
+    rowEls(p.r).forEach((e) => e.classList.add("hov")); hovR = p.r;
+    const idx = idxOf(p.r, vis[p.c]), st = stitches[idx], co = colors[idx], ho = holds[idx];
+    const sec = section[p.r].trim();
+    readout.textContent = `Needle ${fmtN(vis[p.c])} · Total row ${p.r + 1} · Section row ${sec || "not set"} · ` +
+      `${st ? LETTERS[st] : "no stitch"}, ${co ? "color " + co : "no color"}${ho ? ", hold" : ""}`;
+  }
+
+  /* ---------- brushes and shortcuts ---------- */
+  function syncBrushUI() {
+    document.querySelectorAll("[data-st]").forEach((b) => b.setAttribute("aria-pressed", String(brush.s === +b.dataset.st)));
+    document.querySelectorAll("[data-c]").forEach((b) => b.setAttribute("aria-pressed", String(brush.c === +b.dataset.c)));
+    document.querySelectorAll("[data-h]").forEach((b) => b.setAttribute("aria-pressed", String(brush.h === +b.dataset.h)));
+    if (hovR < 0) readout.textContent = idleText();
+  }
+  function toggleBrush(layer, v) { brush[layer] = brush[layer] === v ? null : v; syncBrushUI(); }
+  document.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => toggleBrush("s", +b.dataset.st)));
+  document.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => toggleBrush("c", +b.dataset.c)));
+  document.querySelectorAll("[data-h]").forEach((b) => b.addEventListener("click", () => toggleBrush("h", +b.dataset.h)));
+  undoBtn.addEventListener("click", undo);
+
+  const KEYS = { k: ["s", 1], p: ["s", 2], t: ["s", 3], x: ["s", 0], 0: ["c", 0], 1: ["c", 1], 2: ["c", 2], 3: ["c", 3], 4: ["c", 4], h: ["h", 1], g: ["h", 0] };
+  document.addEventListener("keyup", (e) => { if (e.key === "Shift") bandRect.hidden = true; });
+  document.addEventListener("keydown", (e) => {
+    if (!rulesModal.hidden) {                      // the rules editor owns the keyboard while it is open
+      if (e.key === "Escape") { e.preventDefault(); closeRules(); }
+      else if (e.key === "Tab") trapTab(e, rulesModal);
+      return;
+    }
+    if (!pickModal.hidden) {                       // the side picker owns the keyboard while it is open
+      if (e.key === "Escape") { e.preventDefault(); closePick(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); $("pLeft").focus(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); $("pRight").focus(); }
+      else if (e.key === "Tab") trapTab(e, pickModal);
+      return;
+    }
+    if (!modal.hidden) {                           // the row popup owns the keyboard while it is open
+      if (e.key === "Escape") { e.preventDefault(); closeModal(); }
+      else if (e.key === "Enter") { e.preventDefault(); stepSeq(e.shiftKey ? -1 : 1); }
+      else if (e.key === "Tab") trapTab(e, modal);
+      return;
+    }
+    if (e.key === "Escape") { if (!menu.hidden || !menuDir.hidden) closeMenus(); else clearSel(); return; }
+    if (mode !== "stitch") return;
+    if (e.target.closest && e.target.closest("input, textarea, [contenteditable]")) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const m = KEYS[e.key.toLowerCase()];
+    if (m) toggleBrush(m[0], m[1]);
+  });
+
+  /* ---------- mirror and halves ---------- */
+  // Edges of the right half's stitches in a row, as [leftmost, rightmost] needle, or null when it has none.
+  function halfEdges(r) {
+    let L = null, R = null;
+    for (let nd = 1; nd <= g.last; nd++) if (stitches[idxOf(r, nd)]) { if (L === null) L = nd; R = nd; }
+    return L === null ? null : [L, R];
+  }
+  // How many separate groups of stitches the right half has in a row (gaps of splitGap or more empty needles divide them).
+  function halfSides(r) {
+    let n = 0, gap = g.splitGap;
+    for (let nd = 1; nd <= g.last; nd++) {
+      if (stitches[idxOf(r, nd)]) { if (gap >= g.splitGap) n++; gap = 0; } else gap++;
+    }
+    return n;
+  }
+  $("mirror").addEventListener("click", () => {
+    // Needle n on the right pairs with needle 1 - n on the left (1 <-> 0, 2 <-> -1, ...).
+    // Rows in a split are ignored. A decrease of more than 1 stitch on the right half lands on the opposite side when mirrored, where the carriage comes from the other
+    // direction on that row. So from the first such row, the left half is shifted up one row: that row repeats the row below it,
+    // and the top row of the right half is not mirrored.
+    let first = -1, last = -1, prev = null;
+    const splitRow = new Uint8Array(ROWS);
+    for (let r = 0; r < ROWS; r++) {
+      const cur = halfEdges(r);
+      // Rows in a split (the right half stops short of the center, so the mirror leaves a gap, or rows marked as a split) are left out: the second side
+      // is knit with the carriage reversed, so nothing needs to shift for them.
+      const inSplit = splitMarks[r] === 1 || (splitMarks[r] !== 2 && cur && (cur[0] > 1 || halfSides(r) > 1));
+      splitRow[r] = inSplit ? 1 : 0;
+      if (cur && prev && first < 0 && !inSplit && (cur[0] - prev[0] > 1 || prev[1] - cur[1] > 1)) first = r;
+      prev = cur;
+      for (let n = 1; n <= g.last && last < r; n++) { const i = idxOf(r, n); if (stitches[i] || colors[i] || holds[i]) last = r; }
+    }
+    let stop = ROWS;
+    if (first >= 0) for (let r = first; r < ROWS; r++) if (splitRow[r]) { stop = r; break; }
+    const rec = [];
+    for (let r = 0; r < ROWS; r++) {
+      // The shift stops at the first split row: from there on the second side is knit reversed, so rows mirror in place
+      // (the row just below the split is the one that is dropped).
+      const sr = first < 0 || r < first || r >= stop ? r : stop === ROWS && r > last ? -1 : r - 1;
+      for (let n = 1; n <= g.last; n++) {
+        const t = 1 - n;
+        if (t < g.first) break;
+        const dst = idxOf(r, t), src = sr < 0 ? -1 : idxOf(sr, n);
+        setLayer(0, dst, src < 0 ? 0 : stitches[src], rec);
+        setLayer(1, dst, src < 0 ? 0 : colors[src], rec);
+        setLayer(2, dst, src < 0 ? 0 : holds[src], rec);
+      }
+    }
+    if (!rec.length) { flash("The left half already matches the right half."); return; }
+    endStroke(rec);
+    flash(first < 0 ? "Mirrored the right half onto the left half. Undo reverses it."
+      : `Mirrored the right half onto the left half. From row ${first + 1} the left half is shifted up one row so decreases land on the carriage side, and ${stop < ROWS ? `it stops at row ${stop + 1}, the first row of a split, where row ${stop} was left out` : `row ${last + 1} was not mirrored`}. Undo reverses it.`);
+  });
+  function toggleHalf(left) {
+    const nl = left ? !hideL : hideL, nr = left ? hideR : !hideR;
+    if (!anyVisible(nl, nr)) return;
+    hideL = nl; hideR = nr;
+    keepScroll(layoutColumns);
+    markDirty();
+  }
+  document.querySelectorAll(".tL").forEach((b) => b.addEventListener("click", () => toggleHalf(true)));
+  document.querySelectorAll(".tR").forEach((b) => b.addEventListener("click", () => toggleHalf(false)));
+
+  /* ---------- row selection and labels ---------- */
+  let sel = null, selShown = null, selDrag = false;
+  const selRange = () => (sel ? [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)] : null);
+  function renderSel() {
+    if (selShown) for (let r = selShown[0]; r <= selShown[1]; r++) rowEls(r).forEach((e) => e.classList.remove("sel"));
+    const rg = (selShown = selRange());
+    if (!rg) { bandSel.hidden = true; numBtn.disabled = true; }
+    else {
+      for (let r = rg[0]; r <= rg[1]; r++) rowEls(r).forEach((e) => e.classList.add("sel"));
+      field.style.setProperty("--sl", rg[0]);
+      field.style.setProperty("--sn", rg[1] - rg[0] + 1);
+      bandSel.hidden = false; numBtn.disabled = false;
+    }
+    if (hovR < 0) readout.textContent = idleText();
+  }
+  const setSel = (a, b) => { sel = { a, b }; renderSel(); };
+  function clearSel() { if (sel) { sel = null; renderSel(); } }
+  const rowFromY = (y) => {
+    const b = colTot.getBoundingClientRect();
+    return ROWS - 1 - Math.min(ROWS - 1, Math.max(0, Math.floor((y - b.top) / metrics.ch)));
+  };
+  colTot.addEventListener("pointerdown", (e) => {
+    if (mode !== "stitch" || e.button !== 0) return;
+    closeMenus();
+    const r = rowFromY(e.clientY);
+    if (e.shiftKey && sel) { sel.b = r; renderSel(); } else setSel(r, r);
+    selDrag = true;
+    colTot.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  colTot.addEventListener("pointermove", (e) => {
+    if (!selDrag) return;
+    const r = rowFromY(e.clientY);
+    if (sel.b !== r) { sel.b = r; renderSel(); }
+  });
+  const endSelDrag = () => { selDrag = false; };
+  colTot.addEventListener("pointerup", endSelDrag);
+  colTot.addEventListener("pointercancel", endSelDrag);
+
+  function onSideContext(e) {
+    if (mode !== "stitch") return;
+    const rw = e.target.closest(".rw");
+    if (!rw) return;
+    e.preventDefault();
+    const r = +rw.dataset.r, rg = selRange();
+    if (!rg || r < rg[0] || r > rg[1]) setSel(r, r);
+    openMenu(e.clientX, e.clientY);
+  }
+  colTot.addEventListener("contextmenu", onSideContext);
+  colSec.addEventListener("contextmenu", onSideContext);
+
+  let menuOpenedAt = 0;
+  function placeMenu(m, x, y) {
+    m.hidden = false;
+    menuOpenedAt = performance.now();
+    m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + "px";
+    m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + "px";
+    const first = m.querySelector("button");
+    if (first) first.focus();
+  }
+  function openMenu(x, y) {
+    const rg = selRange();
+    if (!rg) return;
+    menuDir.hidden = true;
+    $("menuTitle").textContent = rg[0] === rg[1] ? `Row ${rg[0] + 1} selected` : `Rows ${rg[0] + 1} to ${rg[1] + 1} selected`;
+    placeMenu(menu, x, y);
+  }
+  function openDirMenu(e) {
+    if (mode !== "stitch") return;
+    e.preventDefault();
+    menu.hidden = true;
+    placeMenu(menuDir, e.clientX, e.clientY);
+  }
+  function closeMenus() { menu.hidden = true; menuDir.hidden = true; }
+  colDir.addEventListener("contextmenu", openDirMenu);
+  $("hDir").addEventListener("contextmenu", openDirMenu);
+  $("menuFlip").addEventListener("click", () => { flipAll(); closeMenus(); });
+  $("flipBtn").addEventListener("click", flipAll);
+  document.addEventListener("pointerdown", (e) => {
+    if ((!menu.hidden && !menu.contains(e.target)) || (!menuDir.hidden && !menuDir.contains(e.target))) closeMenus();
+  }, true);
+  // A scroll that was already queued when the menu opened should not close it.
+  sheet.addEventListener("scroll", () => { if (performance.now() - menuOpenedAt > 250) closeMenus(); }, { passive: true });
+  window.addEventListener("resize", closeMenus);
+
+  function setLabels(fn) {
+    const rg = selRange();
+    if (!rg) return;
+    for (let r = rg[0]; r <= rg[1]; r++) { section[r] = fn(r - rg[0]); secInputs[r].value = section[r]; }
+    markDirty();
+  }
+  function numberRows() { setLabels((i) => String(i + 1)); closeMenus(); }
+  $("menuNumber").addEventListener("click", numberRows);
+  $("menuClear").addEventListener("click", () => { setLabels(() => ""); closeMenus(); });
+  numBtn.addEventListener("click", numberRows);
+
+  function markSplit(v) {
+    const rg = selRange();
+    if (!rg) return;
+    for (let r = rg[0]; r <= rg[1]; r++) splitMarks[r] = v;
+    closeMenus(); refreshSplits(); markDirty();
+  }
+  $("menuSplit").addEventListener("click", () => markSplit(1));
+  $("menuNoSplit").addEventListener("click", () => markSplit(2));
+  $("menuAutoSplit").addEventListener("click", () => markSplit(0));
+
+  /* ---------- section row column (numbers only) ---------- */
+  colSec.addEventListener("beforeinput", (e) => {
+    if (e.data && e.inputType && e.inputType.startsWith("insert") && /\D/.test(e.data)) e.preventDefault();
+  });
+  colSec.addEventListener("input", (e) => {
+    const inp = e.target, v = digits(inp.value);
+    if (v !== inp.value) inp.value = v;
+    section[+inp.dataset.r] = v;
+    markDirty();
+  });
+  colSec.addEventListener("focusin", (e) => { if (e.target.matches("input")) e.target.select(); });
+  colSec.addEventListener("keydown", (e) => {
+    if (!e.target.matches("input")) return;
+    const r = +e.target.dataset.r;
+    let to = null;
+    if (e.key === "Enter") to = e.shiftKey ? r - 1 : r + 1;   // rows count upward, so Enter moves up the sheet
+    else if (e.key === "ArrowUp") to = r + 1;
+    else if (e.key === "ArrowDown") to = r - 1;
+    if (to === null) return;
+    e.preventDefault();
+    if (to >= 0 && to < ROWS) secInputs[to].focus();
+  });
+  colSec.addEventListener("paste", (e) => {
+    if (!e.target.matches("input")) return;
+    const txt = ((e.clipboardData || window.clipboardData).getData("text") || "").trim();
+    if (!/[\r\n\t]/.test(txt)) return;                         // a single value pastes normally
+    e.preventDefault();
+    let r = +e.target.dataset.r;                               // first line lands here, the rest fill upward
+    for (const part of txt.split(/\r?\n|\t/)) {
+      if (r >= ROWS) break;
+      const v = digits(part);
+      secInputs[r].value = v; section[r] = v; r++;
+    }
+    markDirty();
+  });
+
+  /* ---------- setup controls ---------- */
+  for (const key of Object.keys(MAXV)) {
+    const inp = $(key);
+    inp.addEventListener("input", () => {
+      const v = parseFloat(inp.value);
+      if (Number.isFinite(v) && v > 0 && v <= MAXV[key]) {
+        inp.removeAttribute("aria-invalid");
+        g[key] = v;
+        if (key === "wG" || key === "wN") { weightTouched = true; if (mode === "knit") renderWeights(); refreshOpenPopup(); }
+        else gaugeTouched = true;
+        keepScroll(applyLayout);
+        markDirty();
+      } else inp.setAttribute("aria-invalid", "true");
+    });
+    inp.addEventListener("change", () => { inp.value = g[key]; inp.removeAttribute("aria-invalid"); });
+  }
+  for (const key of ["splitGap", "splitRows"]) {
+    const inp = $(key), max = key === "splitGap" ? 147 : 200;
+    inp.addEventListener("change", () => {
+      const v = Number(inp.value);
+      if (inp.value !== "" && Number.isInteger(v) && v >= 1 && v <= max) { g[key] = v; markDirty(); if (mode === "knit") refreshSplits(); }
+      inp.value = g[key];
+    });
+  }
+  for (const key of ["first", "last"]) {
+    const inp = $(key);
+    inp.addEventListener("change", () => {
+      const v = Number(inp.value), next = { first: g.first, last: g.last, [key]: v };
+      const ok = inp.value !== "" && Number.isInteger(v) && next.first >= EXT_MIN && next.last <= EXT_MAX && next.first <= next.last;
+      if (ok) {
+        g.first = next.first; g.last = next.last;
+        invalidateCheck();
+        keepScroll(layoutColumns);
+        if (mode === "knit") renderWeights();
+        markDirty();
+      }
+      inp.value = g[key];
+    });
+  }
+  $("zoom").addEventListener("input", (e) => {
+    g.zoom = +e.target.value;
+    keepScroll(applyLayout);
+    markDirty();
+  });
+
+  /* ---------- Splits and the Knitting tab row popup ---------- */
+  const splitMarks = new Uint8Array(ROWS);          // 0 automatic, 1 marked as a split, 2 marked as not a split
+  let seq = [], seqPos = 0, lastFocus = null, pickRow = -1, splitMarked = [];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const otherSide = (s) => (s === "left" ? "right" : "left");
+
+  // A row's stitches grouped into sides: splitGap or more empty needles in a row start a new group.
+  function rowSegments(r) {
+    const segs = [];
+    let cur = null, gap = 0;
+    for (let nd = g.first; nd <= g.last; nd++) {
+      if (stitches[idxOf(r, nd)]) {                                  // held needles count as empty here
+        if (cur && gap < g.splitGap) cur.b = nd;
+        else { cur = { a: nd, b: nd }; segs.push(cur); }
+        gap = 0;
+      } else if (cur) gap++;
+    }
+    return segs;
+  }
+  // The gap in row b is open above if some gap needle has no stitch in the next row. A hole that is closed on all four sides is not a split.
+  function openAbove(b) {
+    if (b + 1 >= ROWS) return true;
+    const segs = rowSegments(b);
+    for (let i = 0; i + 1 < segs.length; i++)
+      for (let nd = segs[i].b + 1; nd < segs[i + 1].a; nd++) if (!stitches[idxOf(b + 1, nd)]) return true;
+    return false;
+  }
+  // Rows marked by hand always count. Otherwise a split is a run of at least splitRows rows that each have two or more sides and whose gap is open above.
+  // Rows marked "not a split" are skipped.
+  function detectSplits() {
+    const out = [];
+    let start = -1, manual = false;
+    const end = (last) => {
+      if (start >= 0 && (manual || (last - start + 1 >= g.splitRows && openAbove(last)))) out.push({ a: start, b: last, manual });
+      start = -1; manual = false;
+    };
+    for (let r = 0; r < ROWS; r++) {
+      const m = splitMarks[r], on = m === 1 || (m === 0 && rowSegments(r).length >= 2);
+      if (on) { if (start < 0) start = r; if (m === 1) manual = true; } else end(r - 1);
+    }
+    end(ROWS - 1);
+    return out;
+  }
+  // The gap that divides a row into two sides: its widest gap, or the nearest gap in the same split when the row has only one side.
+  function sideRange(r, side, area) {
+    let l = 0, rt = 1;
+    for (let d = 0; d <= ROWS; d++) {
+      let found = false;
+      for (const rr of d ? [r - d, r + d] : [r]) {
+        if (rr < area.a || rr > area.b) continue;
+        const segs = rowSegments(rr);
+        if (segs.length < 2) continue;
+        let k = 0, best = -1;
+        for (let i = 0; i + 1 < segs.length; i++) {
+          const gap = segs[i + 1].a - segs[i].b - 1;
+          if (gap > best) { best = gap; k = i; }
+        }
+        l = segs[k].b; rt = segs[k + 1].a; found = true; break;
+      }
+      if (found || (r - d < area.a && r + d > area.b)) break;
+    }
+    // Held needles inside the gap are shared: the first half of them show with the left side, the rest with the right side.
+    const held = [];
+    for (let nd = l + 1; nd < rt; nd++) if (holds[idxOf(r, nd)]) held.push(nd);
+    const k = Math.floor(held.length / 2);
+    return side === "left" ? [g.first, k ? held[k - 1] : l] : [k < held.length ? held[k] : rt, g.last];
+  }
+  // Order of the popups: normal rows, then for each split an alert, the first side's rows, an alert, the second side's rows.
+  // The first side is the side the carriage starts the split's first row on.
+  function buildSeq(splits) {
+    const out = [], byStart = new Map(splits.map((s) => [s.a, s]));
+    let r = 0;
+    while (r < ROWS) {
+      const s = byStart.get(r);
+      if (!s) { out.push({ t: "row", r, side: null, pass: 0 }); r++; continue; }
+      const first = dirRight(s.a) ? "left" : "right", second = otherSide(first);
+      out.push({ t: "alert", pass: 1, side: first, area: s });
+      for (let k = s.a; k <= s.b; k++) out.push({ t: "row", r: k, side: first, pass: 1, area: s });
+      out.push({ t: "alert", pass: 2, side: second, first, area: s });
+      for (let k = s.a; k <= s.b; k++) out.push({ t: "row", r: k, side: second, pass: 2, area: s });
+      r = s.b + 1;
+    }
+    return out;
+  }
+  function refreshSplits() {
+    const splits = detectSplits();
+    for (let r = 0; r < ROWS; r++) dirEls[r].classList.toggle("msplit", splitMarks[r] === 1);
+    for (const r of splitMarked) { dirEls[r].classList.remove("split"); totEls[r].classList.remove("split"); }
+    splitMarked = [];
+    for (const s of splits) for (let r = s.a; r <= s.b; r++) { dirEls[r].classList.add("split"); totEls[r].classList.add("split"); splitMarked.push(r); }
+    $("splitInfo").textContent = splits.length
+      ? `Split rows (tinted): ${splits.map((s) => `${s.a + 1} to ${s.b + 1}${s.manual ? " (marked)" : ""}`).join("; ")}. Click one to choose a side.`
+      : `No splits found. Automatic splits need two sides with at least ${g.splitGap} empty needle${g.splitGap === 1 ? "" : "s"} between them, open above, for ${g.splitRows} or more rows. You can also mark rows in the Stitches tab.`;
+  }
+  function enterKnit() { renderWeights(); refreshSplits(); }
+
+  const chipEl = (top, valueNode, extra) => {
+    const c = el("div", "chip" + (extra ? " " + extra : ""));
+    c.append(el("span", "cn", top), valueNode);
+    return c;
+  };
+  const stitchNode = (v) => el("span", "cv st" + (v & 3), v & 3 ? LETTERS[v & 3] : v & 4 ? "H" : "–");   // v = stitch + 4 when held
+  const colorNode = (v) => el("span", "cv co k" + v, v ? String(v) : "–");
+  // Each run of needles with the same value gets its own box: [first] [...] [last], or every needle when the run is under four.
+  function buildRunBoxes(r, layer, node, nameOf, from, to, heldBit) {
+    const frag = document.createDocumentFragment();
+    const at = (n) => (typeof layer === "function" ? layer(n) : layer[idxOf(r, n)]);
+    let nd = from;
+    while (nd <= to) {
+      const v = at(nd);
+      let end = nd;
+      while (end + 1 <= to && at(end + 1) === v) end++;
+      const box = el("div", "run" + (v ? "" : " none") + (heldBit && v & 4 ? " hold" : ""));
+      box.title = `${nameOf(v)}: needles ${fmtN(nd)} to ${fmtN(end)}`;
+      if (end - nd + 1 >= 4) {
+        box.append(chipEl(fmtN(nd), node(v)), chipEl("…", el("span", "cv", "…"), "dots"), chipEl(fmtN(end), node(v)));
+      } else for (let k = nd; k <= end; k++) box.append(chipEl(fmtN(k), node(v)));
+      frag.append(box);
+      nd = end + 1;
+    }
+    return frag;
+  }
+  // Keep each row of boxes on one line by shrinking the type; below 9px it scrolls sideways instead.
+  function fitRuns() {
+    const rows = [$("mStitches"), $("mColors")].filter((b) => !b.hidden);
+    let fs = 17;
+    const set = () => rows.forEach((b) => { b.style.fontSize = fs + "px"; });
+    set();
+    while (fs > 9 && rows.some((b) => b.scrollWidth > b.clientWidth + 1)) { fs -= 0.5; set(); }
+  }
+  function showRowItem(it) {
+    const r = it.r, side = it.side, second = it.pass === 2;
+    let [from, to] = side ? sideRange(r, side, it.area) : [g.first, g.last];
+    let lo = null, hi = null;                      // leave out the empty needles beyond the pattern on either side
+    for (let nd = from; nd <= to; nd++) if (stitches[idxOf(r, nd)] || holds[idxOf(r, nd)]) { if (lo === null) lo = nd; hi = nd; }
+    if (lo !== null) { from = lo; to = hi; }
+    let anyHold = false;
+    for (let nd = from; nd <= to; nd++) if (holds[idxOf(r, nd)]) { anyHold = true; break; }
+    $("mWarns").hidden = !anyHold;
+    const right = dirRight(r) !== second;          // the second side shows the opposite direction; the table is not changed
+    const cnt = stitchCount(r, from, to), sec = section[r].trim();
+    $("mSplit").hidden = !side;
+    if (side) {
+      $("mSplit").replaceChildren(el("span", "tag", "Split"),
+        document.createTextNode(`${cap(side)} side only · ${second ? "second" : "first"} of 2 sides · rows ${it.area.a + 1} to ${it.area.b + 1}`));
+    }
+    $("mDir").replaceChildren(document.createTextNode((right ? "→" : "←") + " "), el("small", "", right ? "Carriage moves right" : "Carriage moves left"));
+    $("mDirNote").textContent = second ? "Reversed for the second side." : "";
+    $("mTot").textContent = String(r + 1);
+    $("mSec").textContent = sec || "Not set";
+    if (isRibbingRow(r)) { $("mWt").textContent = "None"; $("mCount").textContent = "Ribbing row, so no weight is used."; }
+    else {
+      $("mWt").textContent = (cnt * (g.wG / g.wN)).toFixed(1) + " g";
+      $("mCount").textContent = `${cnt} stitch${cnt === 1 ? "" : "es"} × ${fmtG(g.wG / g.wN)} g` + (side ? ` (${side} side)` : "");
+    }
+    $("mStitches").replaceChildren(buildRunBoxes(r, (n) => stitches[idxOf(r, n)] + (holds[idxOf(r, n)] ? 4 : 0), stitchNode,
+      (v) => (v & 3 ? NAMES[v & 3] + (v & 4 ? ", Hold" : "") : v & 4 ? "Hold, no stitch" : "No stitch"), from, to, true));
+    let anyColor = false;
+    for (let nd = from; nd <= to; nd++) if (colors[idxOf(r, nd)]) { anyColor = true; break; }
+    $("mColors").hidden = !anyColor;
+    $("mNoColor").hidden = anyColor;
+    $("mColors").replaceChildren(anyColor ? buildRunBoxes(r, colors, colorNode, (v) => (v ? "Color " + v : "No color"), from, to) : document.createDocumentFragment());
+    fitRuns();
+  }
+  function showAlertItem(it) {
+    const s = it.area, rows = `rows ${s.a + 1} to ${s.b + 1}`;
+    if (it.pass === 1) {
+      $("aKicker").textContent = "Split ahead";
+      $("aTitle").textContent = `Knit the ${it.side} side first`;
+      $("aBody").textContent = `Row ${s.a + 1} starts from the ${it.side}, so the carriage is on the ${it.side}. Knit the ${it.side} side of ${rows}, then come back for the ${otherSide(it.side)} side.`;
+    } else {
+      $("aKicker").textContent = "Other side of the split";
+      $("aTitle").textContent = `Now the ${it.side} side`;
+      $("aBody").textContent = `The ${it.first} side is done up to row ${s.b + 1}. Go back to row ${s.a + 1} and knit the ${it.side} side of ${rows}. The carriage directions shown for this side are reversed.`;
+    }
+    $("bedL").classList.toggle("on", it.side === "left");
+    $("bedR").classList.toggle("on", it.side === "right");
+  }
+  function showStep(pos) {
+    seqPos = pos;
+    const it = seq[pos], isAlert = it.t === "alert";
+    $("mRowView").hidden = isAlert;                // visible before the boxes are measured
+    $("mAlert").hidden = !isAlert;
+    $("mTitle").textContent = isAlert ? "Split" : "Row detail";
+    $("mNote").textContent = "Enter: next. Shift+Enter: previous. Esc: close.";
+    $("mPrev").disabled = pos === 0;
+    $("mNext").disabled = pos === seq.length - 1;
+    $("mNext").textContent = isAlert ? "Continue" : "Next";
+    if (isAlert) { showAlertItem(it); setSel(it.area.a, it.area.b); totEls[it.area.a].scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    else { showRowItem(it); setSel(it.r, it.r); totEls[it.r].scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }
+  function openAt(pos) {
+    closeMenus();
+    modal.hidden = false;
+    showStep(pos);
+    modalCard.focus({ preventScroll: true });
+  }
+  function closeModal(silent) {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    if (!silent) {
+      const back = mode === "knit" ? sheet : lastFocus;
+      if (back && back.focus) back.focus({ preventScroll: true });
+    }
+  }
+  // After a setting changes under an open popup: rebuild the order and stay on the same step if it still exists.
+  function refreshOpenPopup() {
+    if (modal.hidden) return;
+    const cur = seq[seqPos];
+    seq = buildSeq(detectSplits());
+    const pos = seq.findIndex((x) => x.t === cur.t && x.pass === cur.pass && x.side === cur.side && (cur.t === "alert" ? x.area.a === cur.area.a : x.r === cur.r));
+    if (pos >= 0) showStep(pos); else closeModal(true);
+  }
+  function stepSeq(d) {
+    const to = seqPos + d;
+    if (to < 0 || to >= seq.length) { $("mNote").textContent = d > 0 ? "This is the last row." : "This is the first row."; return; }
+    showStep(to);
+  }
+  function trapTab(e, root) {
+    const f = [...root.querySelectorAll("button:not(:disabled), textarea")];
+    if (!f.length) return;
+    const a = document.activeElement;
+    if (e.shiftKey && (a === f[0] || a === root.firstElementChild)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+
+  // Clicking a row: a split row asks which side to show, any other row opens straight away.
+  function requestOpen(r) {
+    lastFocus = document.activeElement;
+    const splits = detectSplits();
+    seq = buildSeq(splits);
+    const s = splits.find((x) => r >= x.a && r <= x.b);
+    if (s) openPick(r, s);
+    else openAt(seq.findIndex((x) => x.t === "row" && x.r === r && !x.side));
+  }
+  const pickModal = $("pickModal");
+  function openPick(r, s) {
+    pickRow = r;
+    const first = dirRight(s.a) ? "left" : "right";
+    $("pQ").textContent = `Row ${r + 1} is in a split (rows ${s.a + 1} to ${s.b + 1}). Which side do you want to see?`;
+    for (const side of ["left", "right"]) {
+      const btn = $(side === "left" ? "pLeft" : "pRight");
+      btn.querySelector(".pk-side").textContent = cap(side) + " side";
+      btn.querySelector(".pk-note").textContent = side === first ? "First side" : "Second side";
+      btn.classList.toggle("first", side === first);
+    }
+    closeMenus();
+    pickModal.hidden = false;
+    $(first === "left" ? "pLeft" : "pRight").focus({ preventScroll: true });
+  }
+  function closePick(silent) {
+    if (pickModal.hidden) return;
+    pickModal.hidden = true;
+    if (!silent) sheet.focus({ preventScroll: true });
+  }
+  function choose(side) {
+    const r = pickRow, pos = seq.findIndex((x) => x.t === "row" && x.r === r && x.side === side);
+    closePick(true);
+    if (pos >= 0) openAt(pos);
+  }
+  $("pLeft").addEventListener("click", () => choose("left"));
+  $("pRight").addEventListener("click", () => choose("right"));
+  $("pClose").addEventListener("click", () => closePick());
+  pickModal.addEventListener("pointerdown", (e) => { if (e.target === pickModal) closePick(); });
+
+  $("mClose").addEventListener("click", () => closeModal());
+  $("mPrev").addEventListener("click", () => stepSeq(-1));
+  $("mNext").addEventListener("click", () => stepSeq(1));
+  modal.addEventListener("pointerdown", (e) => { if (e.target === modal) closeModal(); });
+
+  sheet.addEventListener("click", (e) => {
+    if (mode !== "knit" || e.target.closest(".head")) return;
+    const b = field.getBoundingClientRect(), rt = Math.floor((e.clientY - b.top) / metrics.ch);
+    if (rt >= 0 && rt < ROWS) requestOpen(ROWS - 1 - rt);
+  });
+  sheet.addEventListener("keydown", (e) => {
+    if (mode !== "knit" || !modal.hidden || !pickModal.hidden) return;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const cur = sel ? sel.a : e.key === "ArrowUp" ? -1 : 1;
+      const to = Math.min(ROWS - 1, Math.max(0, cur + (e.key === "ArrowUp" ? 1 : -1)));
+      setSel(to, to);
+      totEls[to].scrollIntoView({ block: "nearest", inline: "nearest" });
+    } else if (e.key === "Enter" && sel) {
+      e.preventDefault();
+      e.stopPropagation();                         // the popup's own Enter handling must not see this same keypress
+      requestOpen(sel.a);
+    }
+  });
+
+  /* ---------- Check Pattern ---------- */
+  function parseRules(text) {
+    const rules = [];
+    let cur = null;
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) continue;
+      const m = line.match(/^(\d+)\s*[.)]\s*(.*)$/);
+      if (m) { cur = { n: +m[1], text: m[2] }; rules.push(cur); }
+      else if (cur) cur.text += " " + line;        // a wrapped line continues the rule above it
+    }
+    return rules;
+  }
+  const ruleKind = (t) => (/\bhold\b/i.test(t) && /carriage/i.test(t) ? "hold" : /missing stitch/i.test(t) ? "missing" : /carriage/i.test(t) && /fewer|decrease/i.test(t) ? "carriage" : "custom");
+
+  // Rule: an empty cell with stitches on enough of its four sides.
+  function checkMissing(minSides) {
+    const has = (r, nd) => r >= 0 && r < ROWS && nd >= g.first && nd <= g.last && stitches[idxOf(r, nd)] !== 0;
+    const out = [];
+    for (let r = 0; r < ROWS; r++) for (let nd = g.first; nd <= g.last; nd++) {
+      if (stitches[idxOf(r, nd)]) continue;
+      const sides = (has(r + 1, nd) ? 1 : 0) + (has(r - 1, nd) ? 1 : 0) + (has(r, nd - 1) ? 1 : 0) + (has(r, nd + 1) ? 1 : 0);
+      if (sides >= minSides) out.push({ r, nd, sides });
+    }
+    return out;
+  }
+  // Rule: a side that loses more than `thr` stitches against the previous row (measured at the outer edges of each row)
+  // needs the carriage to start on that side, so the carriage must be moving away from it.
+  function rowEdges(r) {
+    let L = null, R = null;
+    for (let nd = g.first; nd <= g.last; nd++) if (stitches[idxOf(r, nd)]) { if (L === null) L = nd; R = nd; }
+    return L === null ? null : [L, R];
+  }
+  function checkCarriage(thr) {
+    const out = [];
+    let prev = rowEdges(0);
+    for (let r = 1; r < ROWS; r++) {
+      const cur = rowEdges(r);
+      if (cur && prev) {
+        const left = cur[0] - prev[0], right = prev[1] - cur[1];
+        const needL = left > thr, needR = right > thr, moves = dirRight(r);
+        const pl = (n) => `${n} fewer stitch${n === 1 ? "" : "es"}`;
+        if (needL && needR) {
+          out.push({ r, msg: `Row ${r + 1}: the left side has ${pl(left)} and the right side has ${pl(right)} than row ${r}. The carriage can only come from one side.` });
+        } else if (needL && !moves) {
+          out.push({ r, msg: `Row ${r + 1}: the left side has ${pl(left)} than row ${r}, so the carriage must come from the left and move right (→). This row's carriage moves left (←).` });
+        } else if (needR && moves) {
+          out.push({ r, msg: `Row ${r + 1}: the right side has ${pl(right)} than row ${r}, so the carriage must come from the right and move left (←). This row's carriage moves right (→).` });
+        }
+      }
+      prev = cur;
+    }
+    return out;
+  }
+
+  // Rule: held needles sit on the side the carriage is moving toward, so none may have a worked stitch beyond it on that side.
+  const needleRuns = (list) => {
+    const out = [];
+    for (let i = 0; i < list.length;) {
+      let j = i;
+      while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
+      out.push(i === j ? fmtN(list[i]) : `${fmtN(list[i])} to ${fmtN(list[j])}`);
+      i = j + 1;
+    }
+    return out.join(", ");
+  };
+  function checkHold() {
+    const out = [], splits = detectSplits();
+    const areaOf = (r) => splits.find((x) => r >= x.a && r <= x.b);
+    // One stretch of needles knit in one pass: held needles must have no unheld stitch beyond them on the side the carriage moves toward.
+    const test = (r, from, to, right, label) => {
+      let minW = null, maxW = null, any = false;
+      for (let nd = from; nd <= to; nd++) {
+        const i = idxOf(r, nd);
+        if (holds[i]) any = true;
+        else if (stitches[i]) { if (minW === null) minW = nd; maxW = nd; }
+      }
+      if (!any || minW === null) return;
+      const wrong = [];
+      for (let nd = from; nd <= to; nd++) if (holds[idxOf(r, nd)] && (right ? nd < maxW : nd > minW)) wrong.push(nd);
+      if (wrong.length) out.push({ r, wrong, msg: `Row ${r + 1}${label}: the carriage moves ${right ? "left to right (→), so Hold must be at the right side" : "right to left (←), so Hold must be at the left side"}. Hold is on the wrong side at needle${wrong.length === 1 ? "" : "s"} ${needleRuns(wrong)}.` });
+    };
+    for (let r = 0; r < ROWS; r++) {
+      const area = areaOf(r);
+      if (!area) { test(r, g.first, g.last, dirRight(r), ""); continue; }
+      const first = dirRight(area.a) ? "left" : "right";
+      for (const [side, second] of [[first, false], [otherSide(first), true]]) {
+        const [from, to] = sideRange(r, side, area);
+        test(r, from, to, dirRight(r) !== second, ` (${side} side, ${second ? "second" : "first"} side of the split)`);
+      }
+    }
+    return out;
+  }
+
+  // Compact text of the pattern for Claude: runs of needles per row.
+  function patternSummary() {
+    const lines = [];
+    for (let r = 0; r < ROWS; r++) {
+      const runs = [];
+      let any = false, nd = g.first;
+      while (nd <= g.last) {
+        const st = stitches[idxOf(r, nd)], co = colors[idxOf(r, nd)], ho = holds[idxOf(r, nd)];
+        let end = nd;
+        while (end + 1 <= g.last && stitches[idxOf(r, end + 1)] === st && colors[idxOf(r, end + 1)] === co && holds[idxOf(r, end + 1)] === ho) end++;
+        if (st || co || ho) any = true;
+        runs.push(`${nd} to ${end} ${st ? LETTERS[st] : "empty"}${co ? "/c" + co : ""}${ho ? "/hold" : ""}`);
+        nd = end + 1;
+      }
+      if (any) lines.push(`Row ${r + 1} (carriage moves ${dirRight(r) ? "right" : "left"}, section ${section[r] || "none"}): ${runs.join("; ")}`);
+    }
+    return lines.join("\n");
+  }
+  let sampleFn;
+  async function getSample() {
+    if (sampleFn === undefined) {
+      try { sampleFn = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { sampleFn = null; }
+    }
+    return sampleFn;
+  }
+  const claudeErr = (e) => {
+    const c = e && e.code;
+    if (c === "unavailable") return "Claude is not available here, so this rule was not checked.";
+    if (c === "not_granted" || c === "sampling_disabled") return "Claude was not allowed to check this rule here.";
+    if (c === "rate_limited") return "Claude is rate limited right now. Try again later.";
+    if (c === "invalid_json") return "Claude's answer could not be read. Try again.";
+    return "Claude could not check this rule" + (c ? " (" + c + ")" : "") + ". Try again.";
+  };
+  async function askClaude(rules) {
+    const sample = await getSample();
+    if (!sample) throw { code: "unavailable" };
+    const prompt =
+      "You are checking a machine-knitting pattern against rules written by the knitter.\n\n" +
+      "How to read the pattern:\n" +
+      `- Needles are numbered ${g.first} to ${g.last}, left to right. Needle 0 and below is the left half; needle 1 and above is the right half.\n` +
+      "- Row 1 is the bottom row and row numbers go up. A row's previous row is the one below it (row number minus 1).\n" +
+      '- Each row line lists runs of needles as "a to b STITCH/cN". STITCH is K (knit), P (purl), T (tuck) or empty (no stitch). cN means color number N. /hold means that needle is in hold position.\n' +
+      "- Rows that are not listed are completely empty.\n" +
+      "- Carriage direction is the way the knitting carriage travels along that row.\n\n" +
+      "Rules to check (check only these):\n" + rules.map((x) => `${x.n}. ${x.text}`).join("\n") + "\n\n" +
+      'Reply with only JSON like {"results":[{"rule":3,"passed":true,"problems":[]}]} with one entry per rule above. ' +
+      '"problems" holds at most 15 short strings, each naming the row and, where it matters, the needles. ' +
+      'Set "passed" to false only for problems you can verify from the data. If a rule cannot be judged from this data, set "passed" to null and say why in "problems".\n\n' +
+      "PATTERN\n" + (patternSummary() || "(every row is empty)");
+    const res = await sample.json(prompt, { modelTier: "default" });
+    return Array.isArray(res) ? res : res && Array.isArray(res.results) ? res.results : [];
+  }
+
+  function renderFlags() {
+    const frag = document.createDocumentFragment();
+    for (const f of flags.slice(0, 400)) {
+      const c = colOf[f.nd - EXT_MIN];
+      if (c < 0) continue;
+      const e = el("i", "flag");
+      e.style.setProperty("--c", c);
+      e.style.setProperty("--r", f.r);
+      frag.append(e);
+    }
+    flagLayer.replaceChildren(frag);
+  }
+  function clearMarks() {
+    flags = [];
+    for (const r of badRows) { dirEls[r].classList.remove("bad"); totEls[r].classList.remove("bad"); }
+    badRows = new Set();
+    renderFlags();
+  }
+  function invalidateCheck() {
+    if (!hasCheck || checkPanel.classList.contains("stale")) return;
+    clearMarks();
+    checkPanel.classList.add("stale");
+    checkSum.className = "check-sum";
+    checkSum.textContent = "The pattern changed after this check. Run Check Pattern again.";
+  }
+  function showCheckPanel() { checkPanel.hidden = !(hasCheck && mode === "stitch"); }
+  function jumpTo(r, nd) {
+    if (mode !== "stitch") return;
+    const stw = field.offsetLeft, c = nd == null ? -1 : colOf[nd - EXT_MIN];
+    sheet.scrollTop = Math.max(0, field.offsetTop + (ROWS - 1 - r) * metrics.ch - sheet.clientHeight / 2);
+    if (c >= 0) sheet.scrollLeft = Math.max(0, c * metrics.cw + metrics.cw / 2 - (sheet.clientWidth - stw) / 2);
+    setSel(r, r);
+  }
+
+  const issueBtn = (label, r, nd, wide) => {
+    const b = el("button", "issue" + (wide ? " wide" : ""), label);
+    b.type = "button";
+    b.addEventListener("click", () => jumpTo(r, nd));
+    return b;
+  };
+  function renderCheck(results, status) {
+    checkBody.replaceChildren();
+    let bad = 0, skipped = 0;
+    for (const x of results) {
+      if (x.status === "fail") bad += x.items.length || 1;
+      if (x.status === "skip" || x.status === "wait") skipped++;
+      const box = el("div", "rule");
+      const top = el("div", "rule-top");
+      const label = { pass: "Passed", fail: x.items.length ? x.items.length + (x.items.length === 1 ? " problem" : " problems") : "Failed", skip: "Not checked", wait: "Checking…" }[x.status];
+      top.append(el("span", "badge " + (x.status === "wait" ? "skip" : x.status), label), el("p", "", `${x.n}. ${x.text}`));
+      box.append(top);
+      if (x.by) box.append(el("span", "by", x.by));
+      if (x.note) box.append(el("span", "pnote", x.note));
+      if (x.kind === "missing" && x.items.length) {
+        const wrap = el("div", "issues");
+        for (const it of x.items.slice(0, 80)) wrap.append(issueBtn(`Row ${it.r + 1}, needle ${fmtN(it.nd)}`, it.r, it.nd));
+        if (x.items.length > 80) wrap.append(el("span", "by", `and ${x.items.length - 80} more`));
+        box.append(wrap);
+      } else if (x.items.length) {
+        const ul = el("ul", "plist");
+        for (const it of x.items.slice(0, 60)) {
+          const li = el("li");
+          if (it.r != null) li.append(issueBtn(it.msg, it.r, null, true)); else li.append(el("span", "pnote", it.msg));
+          ul.append(li);
+        }
+        if (x.items.length > 60) ul.append(el("li", "by", `and ${x.items.length - 60} more`));
+        box.append(ul);
+      }
+      checkBody.append(box);
+    }
+    checkSum.className = "check-sum" + (status ? "" : bad ? " fail" : skipped ? "" : " pass");
+    checkSum.textContent = status || (bad ? `${bad} problem${bad === 1 ? "" : "s"} found. Problem cells and rows are marked in the grid.` :
+      skipped ? "No problems found in the rules that could be checked." : "No problems found.");
+  }
+
+  let checking = false;
+  async function runCheck() {
+    if (checking) return;
+    checking = true; checkBtn.disabled = true;
+    try {
+      clearMarks();
+      hasCheck = true;
+      checkPanel.classList.remove("stale");
+      showCheckPanel();
+      const rules = parseRules(rulesText);
+      if (!rules.length) {
+        renderCheck([], "No rules found. Open the rules and add numbered lines like “1. No missing stitches”.");
+        return;
+      }
+      const results = rules.map((ru) => ({ n: ru.n, text: ru.text, kind: ruleKind(ru.text), status: "pass", items: [], by: "", note: "" }));
+      const custom = [];
+      for (const x of results) {
+        if (x.kind === "missing") {
+          const m = x.text.match(/(\d)\s*or\s*(\d)\s*sides/i);
+          const min = m ? Math.min(+m[1], +m[2]) : 3;
+          x.items = checkMissing(min);
+          x.by = `Checked: an empty cell with stitches on ${min} or more of its 4 sides.`;
+          flags.push(...x.items);
+        } else if (x.kind === "carriage") {
+          const m = x.text.match(/>\s*(\d+)/);
+          const thr = m ? +m[1] : 1;
+          x.items = checkCarriage(thr);
+          x.by = `Checked: a decrease of more than ${thr} stitch${thr === 1 ? "" : "es"} on one side (measured at the outer edges of each row) needs the carriage to be coming from that side, using the Direction column.`;
+          for (const it of x.items) { badRows.add(it.r); dirEls[it.r].classList.add("bad"); totEls[it.r].classList.add("bad"); }
+        } else if (x.kind === "hold") {
+          x.items = checkHold();
+          x.by = "Checked: held needles must be on the side the carriage is moving toward, using the Direction column. In a split, each side is checked on its own and the second side uses the reversed direction.";
+          for (const it of x.items) { badRows.add(it.r); dirEls[it.r].classList.add("bad"); totEls[it.r].classList.add("bad"); for (const nd of it.wrong) flags.push({ r: it.r, nd }); }
+        } else { x.status = "wait"; custom.push(x); }
+        if (x.kind !== "custom") x.status = x.items.length ? "fail" : "pass";
+      }
+      renderFlags();
+      renderCheck(results, custom.length ? "Checking…" : "");
+      if (custom.length) {
+        for (const x of custom) x.by = "Checked by Claude, which can make mistakes.";
+        renderCheck(results, `Asking Claude about ${custom.length} other rule${custom.length === 1 ? "" : "s"}…`);
+        try {
+          const answers = await askClaude(custom);
+          for (const x of custom) {
+            const a = answers.find((y) => y && +y.rule === x.n);
+            const probs = a && Array.isArray(a.problems) ? a.problems.map(String).slice(0, 15) : [];
+            if (!a) { x.status = "skip"; x.note = "Claude gave no answer for this rule."; }
+            else if (a.passed === true) x.status = "pass";
+            else if (a.passed === false) { x.status = "fail"; x.items = probs.map((p) => ({ msg: p })); }
+            else { x.status = "skip"; x.items = probs.map((p) => ({ msg: p })); }
+          }
+        } catch (err) {
+          for (const x of custom) { x.status = "skip"; x.note = claudeErr(err); }
+        }
+        if (checkPanel.classList.contains("stale")) return;   // the pattern changed while Claude was thinking
+        renderCheck(results, "");
+      }
+    } finally {
+      checking = false; checkBtn.disabled = false;
+    }
+  }
+  checkBtn.addEventListener("click", runCheck);
+  $("checkClose").addEventListener("click", () => { clearMarks(); hasCheck = false; checkPanel.classList.remove("stale"); showCheckPanel(); });
+
+  /* ---------- Pattern Rules text ---------- */
+  let rulesFocus = null, resetTimer = null;
+  function openRules() {
+    rulesFocus = document.activeElement;
+    rulesArea.value = rulesText;
+    rulesModal.hidden = false;
+    rulesArea.focus({ preventScroll: true });
+  }
+  function closeRules() {
+    if (rulesModal.hidden) return;
+    rulesModal.hidden = true;
+    $("rReset").textContent = "Reset to starting rules";
+    clearTimeout(resetTimer);
+    if (rulesFocus && rulesFocus.focus) rulesFocus.focus({ preventScroll: true });
+  }
+  checkBtn.addEventListener("contextmenu", (e) => { e.preventDefault(); openRules(); });
+  $("rulesBtn").addEventListener("click", openRules);
+  $("rClose").addEventListener("click", closeRules);
+  rulesModal.addEventListener("pointerdown", (e) => { if (e.target === rulesModal) closeRules(); });
+  rulesArea.addEventListener("input", () => { rulesText = rulesArea.value.slice(0, 20000); markDirty(); });
+  $("rReset").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (b.dataset.armed) {                          // second click confirms, since dialogs are unavailable
+      delete b.dataset.armed;
+      b.textContent = "Reset to starting rules";
+      rulesText = DEFAULT_RULES; rulesArea.value = rulesText; markDirty();
+    } else {
+      b.dataset.armed = "1";
+      b.textContent = "Click again to replace all rules";
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => { delete b.dataset.armed; b.textContent = "Reset to starting rules"; }, 4000);
+    }
+  });
+
+  /* ---------- Drafting tab ---------- */
+  const XMAX = 70, YMAX = 90;                      // the grid reaches 70 cm out to each side and 90 cm up and down from the origin
+  const dSvg = $("dSvg"), dCanvas = $("dCanvas"), marksLayer = $("marksLayer");
+  const BODY_PTS = [
+    { id: "mid", name: "Shoulder Midpoint", lockX: true, lockY: true },
+    { id: "bc", name: "Bottom Corner" },
+    { id: "tb", name: "Top of Bottom Trim", lockX: true },
+    { id: "ap", name: "Armpit" },
+    { id: "ai", name: "Armpit Inside" },
+    { id: "sh", name: "Shoulder", lockY: true },
+    { id: "ts", name: "Top of Shoulder" },
+    { id: "cco", name: "Collar Center Outer" },
+    { id: "ccm", name: "Collar Center Midpoint", lockX: true },
+  ];
+  // The control points belong to the kind of piece. Front and Back share the body points; a Sleeve can bring its own list later.
+  const BODY = {
+    pts: BODY_PTS,
+    outline: ["bc", "tb", "ap", "ai", "sh", "ts", "cco", "ccm"],
+    defaults: () => ({ mid: [0, 0], bc: [27, -60.5], tb: [27, -55], ap: [27, -22], ai: [22, -22], sh: [27, 0], ts: [12, 2.5], cco: [9, -1], ccm: [0, -3] }),
+  };
+  const SLEEVE_PTS = [
+    { id: "mid", name: "Shoulder Top", lockX: true, lockY: true },
+    { id: "ao", name: "Armpit Outer", optional: true },
+    { id: "ac", name: "Armpit Center" },
+    { id: "el", name: "Elbow" },
+    { id: "bc", name: "Bottom Corner" },
+    { id: "tb", name: "Top of Bottom Trim", lockX: true },
+  ];
+  const SLEEVE = {
+    pts: SLEEVE_PTS,
+    outline: ["bc", "tb", "el", "ac", "ao", "mid"],          // Armpit Outer is skipped while it is empty
+    defaults: () => ({ mid: [0, 0], ao: null, ac: [17, -10], el: [12, -30], bc: [9, -45], tb: [9, -40] }),
+  };
+  let CFG = BODY, PTS = BODY.pts;
+  const colorPts = (list) => list.forEach((p, i) => { p.color = `var(--pt${i + 1})`; });
+  colorPts(BODY_PTS); colorPts(SLEEVE_PTS);
+  const DEFAULT_PTS = () => CFG.defaults();
+  const draft = { pts: DEFAULT_PTS(), both: false, zoom: 8, marks: [], snap: "" };
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const fmtCm = (v) => String(r2(v));
+
+  function setPt(id, x, y) {
+    const p = PTS.find((q) => q.id === id), cur = draft.pts[id] || [0, 0];
+    if (!p || (p.lockX && p.lockY)) return;
+    let nx = p.lockX ? cur[0] : x, ny = p.lockY ? cur[1] : y;
+    nx = r2(Math.min(XMAX, Math.max(0, nx))); ny = r2(Math.min(YMAX, Math.max(-YMAX, ny)));
+    draft.pts[id] = [nx, ny];
+    if (id === "bc" && draft.pts.tb) draft.pts.tb[0] = nx;          // the trim's X is copied from the Bottom Corner
+  }
+  // Stitch cell for a control point: needle on the right (rounded up to the next stitch), its mirror 1 - n on the left, and the row.
+  function cellFor(id) {
+    const [x, y] = draft.pts[id], base = draft.pts.bc[1];
+    const n = Math.max(1, Math.ceil(x * metrics.stPerCm - 1e-9));
+    const row = Math.max(1, Math.ceil((y - base) * metrics.rwPerCm - 1e-9));
+    return { n, row, below: y < base - 1e-9 };
+  }
+  const gaugeSnap = () => JSON.stringify([draft.pts, g.stN, g.stCm, g.rwN, g.rwCm]);
+
+  /* the cm grid */
+  function drawDraft() {
+    const s = draft.zoom, xmin = draft.both ? -XMAX : -2, W = (XMAX - xmin) * s, H = 2 * YMAX * s;
+    const sx = (x) => +((x - xmin) * s).toFixed(2), sy = (y) => +((YMAX - y) * s).toFixed(2);
+    dSvg.setAttribute("width", W); dSvg.setAttribute("height", H); dSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let m1 = "", m5 = "", m10 = "", lab = "";
+    for (let x = Math.ceil(xmin); x <= XMAX; x++) {
+      if (x === 0) continue;
+      const seg = `M${sx(x)} 0V${H}`;
+      if (x % 10 === 0) { m10 += seg; lab += `<text x="${sx(x) + 3}" y="${sy(0) - 4}">${x}</text>`; }
+      else if (x % 5 === 0) m5 += seg; else if (s >= 6) m1 += seg;
+    }
+    for (let y = -YMAX; y <= YMAX; y++) {
+      if (y === 0) continue;
+      const seg = `M0 ${sy(y)}H${W}`;
+      if (y % 10 === 0) { m10 += seg; lab += `<text x="${sx(0) + 4}" y="${sy(y) - 3}">${y}</text>`; }
+      else if (y % 5 === 0) m5 += seg; else if (s >= 6) m1 += seg;
+    }
+    // garment outline: from the bottom center along the bottom edge, up the side seam, around the armhole and shoulder, ending at the Collar Center Midpoint (a Sleeve also ends at its Shoulder Top)
+    const order = CFG.outline;
+    const outline = (sign) => `<path class="gout" d="M${sx(0)} ${sy(draft.pts.bc[1])}L${order.filter((id) => draft.pts[id]).map((id) => `${sx(sign * draft.pts[id][0])} ${sy(draft.pts[id][1])}`).join("L")}"></path>`;
+    let pts = outline(1) + (draft.both ? outline(-1) : "");
+    // dots, with each label moved to a free spot so labels do not sit on each other or on other dots
+    const items = [];
+    for (const p of PTS) {
+      if (!draft.pts[p.id]) continue;
+      items.push({ p, side: "R", x: draft.pts[p.id][0] });
+      if (draft.both && draft.pts[p.id][0] !== 0) items.push({ p, side: "L", x: -draft.pts[p.id][0] });
+    }
+    for (const it of items) { it.cx = sx(it.x); it.cy = sy(draft.pts[it.p.id][1]); it.w = it.p.name.length * 6.4 + 4; }
+    const placed = [], hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const dotBoxes = items.map((it) => ({ x: it.cx - 8, y: it.cy - 8, w: 16, h: 16 }));
+    for (const it of items) {
+      const tries = [];
+      for (const dy of [0, -15, 15, -30, 30, -45, 45]) for (const side of [1, -1]) tries.push([side, dy]);
+      let pick = null;
+      for (const [side, dy] of tries) {
+        const x = side > 0 ? it.cx + 11 : it.cx - 11 - it.w, y = it.cy + dy - 9, box = { x, y, w: it.w, h: 13 };
+        if (x < 2 || x + it.w > W - 2 || y < 2 || y + 13 > H - 2) continue;      // keep every label inside the grid
+        if (!placed.some((q) => hit(box, q)) && !dotBoxes.some((q) => hit(box, q))) { pick = { side, dy, box }; break; }
+      }
+      if (!pick) {                                      // nothing free: take the first spot that stays inside the grid
+        for (const [side, dy] of tries) {
+          const x = side > 0 ? it.cx + 11 : it.cx - 11 - it.w, y = it.cy + dy - 9;
+          if (x >= 2 && x + it.w <= W - 2 && y >= 2 && y + 13 <= H - 2) { pick = { side, dy, box: { x, y, w: it.w, h: 13 } }; break; }
+        }
+        if (!pick) { const [side, dy] = tries[0]; pick = { side, dy, box: { x: it.cx + 11, y: it.cy - 9, w: it.w, h: 13 } }; }
+      }
+      placed.push(pick.box); it.lx = pick.side > 0 ? it.cx + 11 : it.cx - 11; it.ly = it.cy + pick.dy + 4; it.anchor = pick.side > 0 ? "start" : "end";
+    }
+    for (const it of items) {
+      const p = it.p, locked = p.lockX && p.lockY, cls = "dpt" + (it.side === "R" && !locked ? " drag" : "");
+      pts += `<g class="${cls}" data-pt="${p.id}" data-side="${it.side}"><circle cx="${it.cx}" cy="${it.cy}" r="${it.side === "R" ? 7 : 6}" style="fill:${p.color}${it.side === "L" ? ";fill-opacity:.7" : ""}"></circle>` +
+        `<text x="${it.lx}" y="${it.ly}" text-anchor="${it.anchor}">${p.name}</text><title>${p.name}${it.side === "L" ? " (mirror, edit on the right side)" : ""}</title></g>`;
+    }
+    dSvg.innerHTML =
+      `<rect class="dbg" x="0" y="0" width="${W}" height="${H}"></rect>` +
+      `<path class="g1" d="${m1}"></path><path class="g5" d="${m5}"></path><path class="g10" d="${m10}"></path>` +
+      `<path class="gax" d="M${sx(0)} 0V${H}M0 ${sy(0)}H${W}"></path><g class="glab">${lab}</g>` + pts;
+  }
+  function drawDraftTable() {
+    for (const p of PTS) {
+      const ix = $("dx_" + p.id), iy = $("dy_" + p.id);
+      if (!draft.pts[p.id]) { $("dc_" + p.id).textContent = "Not used"; $("dc_" + p.id).classList.remove("warnTxt"); continue; }
+      const [x, y] = draft.pts[p.id], c = cellFor(p.id);
+      if (document.activeElement !== ix) ix.value = fmtCm(x);
+      if (document.activeElement !== iy) iy.value = fmtCm(y);
+      const left = 1 - c.n;
+      $("dc_" + p.id).textContent = `R ${fmtN(c.n)} / L ${fmtN(left)}, row ${c.row}`;
+      $("dc_" + p.id).classList.toggle("warnTxt", c.n > g.last || left < g.first || c.row > ROWS || c.below);
+    }
+    const stale = draft.marks.length && draft.snap !== gaugeSnap();
+    $("dStale").hidden = !stale;
+  }
+  function renderDraft() { drawDraft(); drawDraftTable(); updateDraftButtons(); }
+  function updateDraftButtons() {
+    $("dRight").setAttribute("aria-pressed", String(!draft.both));
+    $("dBoth").setAttribute("aria-pressed", String(draft.both));
+    $("dZoom").value = draft.zoom;
+  }
+  function centerDraft() {
+    const s = draft.zoom, xmin = draft.both ? -XMAX : -2;
+    const ys = Object.values(draft.pts).filter(Boolean).map((p) => p[1]), yc = (Math.min(...ys) + Math.max(...ys)) / 2;
+    dCanvas.scrollTop = (YMAX - yc) * s - dCanvas.clientHeight / 2;
+    dCanvas.scrollLeft = (0 - xmin) * s - dCanvas.clientWidth / 2 + (draft.both ? 0 : 20 * s);
+  }
+  function enterDraft() { renderDraft(); if (!dCanvas.dataset.centered) { centerDraft(); dCanvas.dataset.centered = "1"; } }
+
+  // the Setup box
+  function buildDraftTable() {
+    const body = $("dRows");
+    body.replaceChildren();
+    for (const p of PTS) {
+      const tr = document.createElement("tr");
+      if (p.lockX && p.lockY) tr.className = "dgrey";
+      const name = document.createElement("th");
+      name.scope = "row";
+      const sw = document.createElement("i"); sw.className = "dsw"; sw.style.background = p.color;
+      name.append(sw, document.createTextNode(p.name));
+      if (p.id !== "mid" && p.id !== "cco" && p.id !== "ccm") {     // Back can copy a point from Front (not the collar points)
+        const cb = document.createElement("button");
+        cb.type = "button"; cb.className = "dcopy"; cb.textContent = "Copy from Front";
+        cb.setAttribute("aria-label", `Copy ${p.name} from Front`);
+        cb.addEventListener("click", () => {
+          const fp = pieceData.front && pieceData.front.draft && pieceData.front.draft.pts && pieceData.front.draft.pts[p.id];
+          const src = Array.isArray(fp) && Number.isFinite(fp[0]) && Number.isFinite(fp[1]) ? fp : BODY.defaults()[p.id];
+          setPt(p.id, src[0], src[1]);
+          drawDraft(); drawDraftTable(); markDirty();
+        });
+        name.append(cb);
+      }
+      if (p.optional) { const o = document.createElement("span"); o.className = "dopt"; o.textContent = "optional"; name.append(o); }
+      const mk = (axis) => {
+        const td = document.createElement("td"), inp = document.createElement("input");
+        inp.type = "number"; inp.step = "0.1"; inp.inputMode = "decimal"; inp.id = `d${axis}_${p.id}`;
+        inp.setAttribute("aria-label", `${p.name} ${axis.toUpperCase()} in cm`);
+        const locked = axis === "x" ? p.lockX : p.lockY;
+        if (locked) {
+          inp.disabled = true;
+          inp.title = p.id === "tb" && axis === "x" ? "Copied from Bottom Corner" : axis === "y" && p.id === "sh" ? "Always 0" : "Fixed at 0";
+        } else {
+          if (p.optional) inp.placeholder = "–";
+          inp.addEventListener("input", () => {
+            if (p.optional) {                          // an optional point is used once both boxes have a number, and dropped when both are empty
+              const ix = $("dx_" + p.id), iy = $("dy_" + p.id);
+              if (ix.value === "" || iy.value === "" || !Number.isFinite(+ix.value) || !Number.isFinite(+iy.value)) {
+                if (draft.pts[p.id]) { draft.pts[p.id] = null; drawDraft(); drawDraftTable(); markDirty(); }   // emptying a box drops the point
+                return;
+              }
+              setPt(p.id, +ix.value, +iy.value);
+              drawDraft(); drawDraftTable(); markDirty();
+              return;
+            }
+            if (inp.value === "" || !Number.isFinite(+inp.value)) return;
+            const cur = draft.pts[p.id];
+            setPt(p.id, axis === "x" ? +inp.value : cur[0], axis === "y" ? +inp.value : cur[1]);
+            drawDraft(); drawDraftTable(); markDirty();
+          });
+          inp.addEventListener("change", () => { const c = draft.pts[p.id]; if (c && !p.optional) inp.value = fmtCm(c[axis === "x" ? 0 : 1]); });   // an unused optional point keeps what is being typed
+        }
+        td.append(inp); return td;
+      };
+      const cell = document.createElement("td"); cell.id = "dc_" + p.id; cell.className = "dcell";
+      tr.append(name, mk("x"), mk("y"), cell);
+      body.append(tr);
+    }
+  }
+  buildDraftTable();
+  function setPieceCfg(cfg) {
+    CFG = cfg;
+    if (PTS !== cfg.pts) { PTS = cfg.pts; colorPts(PTS); buildDraftTable(); }
+  }
+
+  // dragging a point on the right side
+  let dragId = null;
+  dSvg.addEventListener("pointerdown", (e) => {
+    const t = e.target.closest && e.target.closest(".drag");
+    if (!t) return;
+    dragId = t.dataset.pt; dSvg.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  dSvg.addEventListener("pointermove", (e) => {
+    if (!dragId) return;
+    const b = dSvg.getBoundingClientRect(), s = draft.zoom, xmin = draft.both ? -XMAX : -2;
+    const x = xmin + (e.clientX - b.left) / s, y = YMAX - (e.clientY - b.top) / s;
+    setPt(dragId, Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+    drawDraft(); drawDraftTable();
+  });
+  const endDrag = () => { if (dragId) { dragId = null; markDirty(); } };
+  dSvg.addEventListener("pointerup", endDrag);
+  dSvg.addEventListener("pointercancel", endDrag);
+
+  $("dRight").addEventListener("click", () => { draft.both = false; renderDraft(); markDirty(); });
+  $("dBoth").addEventListener("click", () => { draft.both = true; renderDraft(); markDirty(); });
+  $("dMirror").addEventListener("click", () => {
+    draft.both = true; renderDraft(); markDirty();
+    $("dNote").textContent = "The left side is a mirror of the right side. It follows every change you make on the right.";
+  });
+  $("dZoom").addEventListener("input", () => {
+    const s0 = draft.zoom, fx = (dCanvas.scrollLeft + dCanvas.clientWidth / 2) / s0, fy = (dCanvas.scrollTop + dCanvas.clientHeight / 2) / s0;
+    draft.zoom = +$("dZoom").value; renderDraft();
+    dCanvas.scrollLeft = fx * draft.zoom - dCanvas.clientWidth / 2; dCanvas.scrollTop = fy * draft.zoom - dCanvas.clientHeight / 2;
+    markDirty();
+  });
+
+  /* Transfer to Stitches: thick outlines around the matching cells, in each point's color */
+  $("dTransfer").addEventListener("click", () => {
+    const marks = [], warn = [];
+    for (const p of PTS) {
+      if (!draft.pts[p.id]) continue;
+      const c = cellFor(p.id), left = 1 - c.n;
+      if (c.row > ROWS) { warn.push(`${p.name} is at row ${c.row}, past row ${ROWS}`); continue; }
+      if (c.below) warn.push(`${p.name} is below the Bottom Corner, so it is placed on row 1`);
+      if (c.n > g.last) warn.push(`${p.name} is at needle ${c.n}, past the last needle (${g.last})`); else marks.push({ id: p.id, n: c.n, r: c.row - 1 });
+      if (left < g.first) warn.push(`${p.name} is at needle ${left}, before the first needle (${g.first})`); else marks.push({ id: p.id, n: left, r: c.row - 1 });
+    }
+    draft.marks = marks; draft.snap = gaugeSnap();
+    renderMarks(); drawDraftTable(); markDirty();
+    $("dNote").textContent = `Outlined ${marks.length} cells in the Stitches tab.` + (warn.length ? " Not placed or adjusted: " + warn.join("; ") + "." : "");
+  });
+  function renderMarks() {
+    const frag = document.createDocumentFragment(), depth = new Map();
+    for (const mk of draft.marks) {
+      if (!PTS.some((p) => p.id === mk.id)) continue;
+      const c = colOf[mk.n - EXT_MIN];
+      if (c === undefined || c < 0) continue;
+      const key = mk.n + ":" + mk.r, i = depth.get(key) || 0;
+      depth.set(key, i + 1);
+      const e = el("i", "mk");
+      e.style.setProperty("--c", c); e.style.setProperty("--r", mk.r); e.style.setProperty("--i", i);
+      e.style.setProperty("--mc", PTS.find((p) => p.id === mk.id).color);
+      e.title = `${PTS.find((p) => p.id === mk.id).name}: needle ${fmtN(mk.n)}, row ${mk.r + 1}`;
+      frag.append(e);
+    }
+    marksLayer.replaceChildren(frag);
+  }
+  function applyDraft(d) {
+    draft.pts = DEFAULT_PTS(); draft.marks = []; draft.snap = "";
+    if (!d || typeof d !== "object") return;
+    const num = (v, lo, hi, def) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
+    if (d.pts && typeof d.pts === "object" && d.pts.cc && !d.pts.ccm) d.pts.ccm = d.pts.cc;   // older saves had a single Center of Collar
+    if (d.pts && typeof d.pts === "object") for (const p of PTS) {
+      const v = d.pts[p.id], cur = draft.pts[p.id] || [0, 0];
+      if (p.id === "mid") continue;
+      if (Array.isArray(v)) draft.pts[p.id] = [r2(num(v[0], 0, XMAX, cur[0])), r2(num(v[1], -YMAX, YMAX, cur[1]))];
+      else if (p.optional && v === null) draft.pts[p.id] = null;
+    }
+    if (draft.pts.tb) draft.pts.tb[0] = draft.pts.bc[0];
+    if (draft.pts.ccm) draft.pts.ccm[0] = 0;
+    if (draft.pts.sh) draft.pts.sh[1] = 0;
+    draft.both = !!d.both;
+    draft.zoom = Math.round(num(d.zoom, 4, 20, 8));
+    if (Array.isArray(d.marks)) for (const mk of d.marks.slice(0, 64)) {
+      if (mk && PTS.some((p) => p.id === mk.id) && Number.isInteger(mk.n) && mk.n >= EXT_MIN && mk.n <= EXT_MAX && Number.isInteger(mk.r) && mk.r >= 0 && mk.r < ROWS) draft.marks.push({ id: mk.id, n: mk.n, r: mk.r });
+    }
+    if (typeof d.snap === "string") draft.snap = d.snap;
+  }
+
+  /* ---------- tabs ---------- */
+  const tabEls = [...document.querySelectorAll(".tab")];
+  function home() {                                // start at row 1 (bottom), centered on the middle of the bed
+    sheet.scrollTop = sheet.scrollHeight;
+    sheet.scrollLeft = (sheet.scrollWidth - sheet.clientWidth) / 2;
+  }
+  function setMode(m) {
+    if (m === mode) return;
+    closeMenus(); closeModal(true);
+    const wasWork = mode !== null && !panelWork.hidden;
+    if (wasWork && m === "draft") savedScroll = { x: sheet.scrollLeft, y: sheet.scrollTop };
+    mode = m;
+    tabEls.forEach((t) => {
+      const on = t.dataset.m === m;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    const work = m !== "draft";
+    panelDraft.hidden = work;
+    panelWork.hidden = !work;
+    panelWork.setAttribute("aria-labelledby", m === "knit" ? "tabKnit" : "tabStitch");
+    $("toolsStitch").hidden = m !== "stitch";
+    $("toolsKnit").hidden = m !== "knit";
+    sheet.classList.toggle("knit", m === "knit");
+    if (m === "knit") sheet.tabIndex = 0; else sheet.removeAttribute("tabindex");
+    for (const inp of secInputs) {
+      inp.readOnly = m === "knit";
+      if (m === "knit") inp.tabIndex = -1; else inp.removeAttribute("tabindex");
+    }
+    sel = null; renderSel();
+    showCheckPanel();
+    if (m === "knit") enterKnit();
+    if (m === "draft") enterDraft();
+    if (work && !wasWork) {
+      if (needHome) { home(); needHome = false; }
+      else if (savedScroll) { sheet.scrollLeft = savedScroll.x; sheet.scrollTop = savedScroll.y; }
+    }
+    hover(null);
+  }
+  // The address looks like #p3k9x2-front-stitches, #p3k9x2-trims or #home. Older links such as #front-stitches or #trims open the first project.
+  function parseHash() {
+    const h = location.hash.slice(1);
+    let m = h.match(/^([a-z0-9]+)-(front|back|sleeve)-(drafting|stitches|knitting)$/);
+    if (m) return { pid: m[1], piece: m[2], mode: FROM_HASH[m[3]], trims: false };
+    m = h.match(/^([a-z0-9]+)-trims$/);
+    if (m) return { pid: m[1], piece: "front", mode: "stitch", trims: true };
+    if (h === "trims") return { pid: "main", piece: "front", mode: "stitch", trims: true };
+    m = h.match(/^(?:(front|back|sleeve)(?:-(drafting|stitches|knitting))?|(drafting|stitches|knitting))$/);
+    if (m) return { pid: "main", piece: m[1] || "front", mode: FROM_HASH[m[2] || m[3]] || "stitch", trims: false };
+    return { home: true };
+  }
+  const hashFor = (piece, m) => `${curProject ? curProject.id : "home"}-${trimsOn ? "trims" : piece + "-" + HASH[m]}`;
+  document.querySelectorAll(".ptab").forEach((t, i, all) => {
+    t.addEventListener("click", () => {
+      if (t.dataset.p === "trims") setTrims(true); else { setTrims(false); setPiece(t.dataset.p); }
+      try { location.hash = hashFor(curPiece, mode); } catch (e) { /* the piece still switches without a hash */ }
+    });
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const to = all[(i + d + all.length) % all.length];
+      to.focus(); to.click();
+    });
+  });
+  tabEls.forEach((t, i) => {
+    t.addEventListener("click", () => {
+      setMode(t.dataset.m);
+      try { location.hash = hashFor(curPiece, t.dataset.m); } catch (e) { /* the tab still switches without a hash */ }
+    });
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      let to = null;
+      if (d) to = (i + d + tabEls.length) % tabEls.length;
+      else if (e.key === "Home") to = 0;
+      else if (e.key === "End") to = tabEls.length - 1;
+      if (to === null) return;
+      e.preventDefault();
+      tabEls[to].focus();
+      tabEls[to].click();
+    });
+  });
+  async function route() {
+    if (!indexLoaded) return;
+    const h = parseHash();
+    if (h.home || !projects.some((x) => x.id === h.pid)) {
+      if (!h.home) { try { location.hash = "home"; } catch (e) { /* the home page still shows */ } }
+      await showHome(); return;
+    }
+    if (curProject && curProject.id === h.pid && loaded) {
+      if (h.trims) setTrims(true); else { setTrims(false); setPiece(h.piece); setMode(h.mode); }
+      return;
+    }
+    await openProject(h.pid, h);
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- saving ---------- */
+  const STATUS = {
+    loading: "Loading saved pattern…", saving: "Saving…", saved: "Saved", local: "Saved on this device",
+    slow: "Still connecting. Edits will save once it does.", error: "Not saved", readonly: "View only. Changes here are not saved.",
+    loadfail: "Could not load the saved pattern. Changes will not be saved.", signin: "Sign in to continue",
+  };
+  function setStatus(key) {
+    $("status").dataset.s = key === "saved" || key === "local" ? "saved" : key === "saving" ? "saving" : key === "loading" || key === "slow" || key === "signin" ? "loading" : "error";
+    $("statusText").textContent = STATUS[key];
+  }
+  function serialize() {
+    const rows = (arr, map) => {
+      const out = [];
+      for (let r = 0; r < ROWS; r++) out.push(Array.from(arr.subarray(r * EXT_N, (r + 1) * EXT_N), map).join(""));
+      return out;
+    };
+    return {
+      v: 5, hide: { left: hideL, right: hideR }, flip: flipDir, rules: rulesText,
+      section: section.slice(), splitMarks: Array.from(splitMarks).join(""), draft: { pts: draft.pts, both: draft.both, zoom: draft.zoom, marks: draft.marks, snap: draft.snap }, rule2: true, grid: rows(colors, (v) => v), hold: rows(holds, (v) => v), holdRule: true, stitch: rows(stitches, (v) => LETTERS[v]),
+    };
+  }
+  function applyData(d) {
+    if (!d || typeof d !== "object") return;
+    hideL = !!(d.hide && d.hide.left); hideR = !!(d.hide && d.hide.right);
+    flipDir = !!d.flip;
+    if (typeof d.rules === "string" && d.rules.trim()) rulesText = d.rules.slice(0, 20000);
+    if (!d.rule2) rulesText = rulesText.replace(/^(\s*2\s*[.)]\s*)If one side of a row contains[^\n]*$/m, (_, pre) => pre + RULE2);   // reword the old second rule once
+    if (!d.holdRule && !/\bhold\b/i.test(rulesText)) {           // add the Hold rule once to rules saved before it existed
+      const n = parseRules(rulesText).reduce((m, x) => Math.max(m, x.n), 0) + 1;
+      rulesText = rulesText.replace(/\s*$/, "") + "\n" + n + ". " + HOLD_RULE + "\n";
+    }
+    stitches.fill(0); colors.fill(0); holds.fill(0);
+    for (let r = 0; r < ROWS; r++) {
+      section[r] = Array.isArray(d.section) && typeof d.section[r] === "string" ? digits(d.section[r]) : "";
+      const cs = Array.isArray(d.grid) ? d.grid[r] : null, ss = Array.isArray(d.stitch) ? d.stitch[r] : null;
+      if (typeof cs === "string") for (let i = 0; i < Math.min(EXT_N, cs.length); i++) {
+        const c = cs.charCodeAt(i) - 48; colors[r * EXT_N + i] = c >= 1 && c <= 4 ? c : 0;
+      }
+      const hs = Array.isArray(d.hold) ? d.hold[r] : null;
+      if (typeof hs === "string") for (let i = 0; i < Math.min(EXT_N, hs.length); i++) holds[r * EXT_N + i] = hs[i] === "1" ? 1 : 0;
+      if (typeof ss === "string") for (let i = 0; i < Math.min(EXT_N, ss.length); i++) {
+        const k = LETTERS.indexOf(ss[i]); stitches[r * EXT_N + i] = k > 0 ? k : 0;   // old D and I stitches are dropped
+      }
+    }
+    splitMarks.fill(0);
+    if (typeof d.splitMarks === "string") for (let r = 0; r < Math.min(ROWS, d.splitMarks.length); r++) { const m = d.splitMarks.charCodeAt(r) - 48; splitMarks[r] = m === 1 || m === 2 ? m : 0; }
+    applyDraft(d.draft);
+  }
+  // The setup shared by Front, Back and Sleeve: yarn, gauge, weights, needles and splits.
+  function serializeShared() {
+    return {
+      v: 5, first: g.first, last: g.last, zoom: g.zoom,
+      gauge: { stN: g.stN, stCm: g.stCm, rwN: g.rwN, rwCm: g.rwCm }, gx: JSON.parse(JSON.stringify(gx)),
+      weight: { g: g.wG, n: g.wN }, split: { gap: g.splitGap, rows: g.splitRows },
+      yarn: { url: yarn.url }, amt: { ...amts }, trims: JSON.parse(JSON.stringify(trims)),
+    };
+  }
+  function applyShared(d) {
+    if (!d || typeof d !== "object") return;
+    const ga = d.gauge || {}, we = d.weight || {}, pos = (v, def) => (Number.isFinite(v) && v > 0 ? v : def);
+    g.stN = pos(ga.stN, g.stN); g.stCm = pos(ga.stCm, g.stCm); g.rwN = pos(ga.rwN, g.rwN); g.rwCm = pos(ga.rwCm, g.rwCm);
+    g.wG = pos(we.g, g.wG); g.wN = pos(we.n, g.wN);
+    if (Number.isInteger(d.first) && Number.isInteger(d.last) && d.first >= EXT_MIN && d.last <= EXT_MAX && d.first <= d.last) { g.first = d.first; g.last = d.last; }
+    if (Number.isFinite(d.zoom)) g.zoom = Math.min(40, Math.max(10, d.zoom));
+    const sp = d.v >= 5 && d.split ? d.split : {};   // earlier versions saved a different default gap
+    if (Number.isInteger(sp.gap) && sp.gap >= 1 && sp.gap <= 147) g.splitGap = sp.gap;
+    if (Number.isInteger(sp.rows) && sp.rows >= 1 && sp.rows <= 200) g.splitRows = sp.rows;
+    const ya = d.yarn && typeof d.yarn === "object" ? d.yarn : {};
+    yarn.url = typeof ya.url === "string" ? ya.url.slice(0, 2000) : "";
+    const am = d.amt && typeof d.amt === "object" ? d.amt : {}, okAmt = (v) => (Number.isFinite(v) && v >= 0 && v <= 1e6 ? v : "");
+    for (const k of Object.keys(amts)) amts[k] = okAmt(am[k]);
+    if (!d.amt && (ya.unit === "g" || ya.unit === undefined)) amts.front = okAmt(ya.amt);   // the one shared amount from before is Front's
+    const tr = d.trims && typeof d.trims === "object" ? d.trims : {};
+    for (const k of Object.keys(trims)) for (const f of ["w", "l"]) trims[k][f] = okAmt(tr[k] && tr[k][f]);
+    const dx = d.gx && typeof d.gx === "object" ? d.gx : {};
+    for (const tab of Object.keys(gx)) for (const k of Object.keys(gx[tab])) {
+      const v = dx[tab] && dx[tab][k];
+      if (k === "t1" || k === "t2") gx[tab][k] = typeof v === "string" ? v.slice(0, 12) : "";
+      else if (k === "dir") gx[tab][k] = DIRS.includes(v) ? v : "Vertical";
+      else if (Number.isFinite(v) && v > 0 && v <= 1000) gx[tab][k] = v;
+    }
+    gaugeTouched = true;
+    weightTouched = !!d.weight;
+  }
+  /* ---------- Pieces: Front and Back ---------- */
+  const PIECES = [{ id: "front", label: "Front", cfg: BODY }, { id: "back", label: "Back", cfg: BODY }, { id: "sleeve", label: "Sleeve", cfg: SLEEVE }];
+  let curPiece = "front", trimsOn = false, trimScroll = null;
+  const pieceData = { front: null, back: null };       // saved copy of each piece; the open piece is read live with serialize()
+  const dirtyPieces = new Set();
+  // Each project keeps its own documents: setup, front, back, sleeve. The first project keeps the original document names.
+  let projects = [], curProject = null, openTok = 0, indexDirty = false, indexLoaded = false;
+  const newId = () => "p" + Math.random().toString(36).slice(2, 8);
+  function docPath(kind, pid) {
+    if (kind === "projects") return "pattern/projects";
+    return pid === "main" ? (kind === "front" ? "pattern/main" : "pattern/" + kind) : `pattern/${pid}-${kind}`;
+  }
+  function lsKey(kind, pid) {
+    if (kind === "projects") return LS_KEY + "-projects";
+    return pid === "main" ? (kind === "front" ? LS_KEY : LS_KEY + "-" + kind) : `${LS_KEY}-${pid}-${kind}`;
+  }
+  async function loadDoc(kind, pid) {
+    if (store) { const snap = await store.doc(docPath(kind, pid)).get(); return snap.exists ? snap.data() : null; }
+    try { const raw = localStorage.getItem(lsKey(kind, pid)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  async function persist(kind, data, pid) {
+    if (store) await store.doc(docPath(kind, pid)).set(data);
+    else localStorage.setItem(lsKey(kind, pid), JSON.stringify(data));
+  }
+  async function removeDoc(kind, pid) {
+    try { if (store) await store.doc(docPath(kind, pid)).delete(); else localStorage.removeItem(lsKey(kind, pid)); } catch (e) { /* nothing was saved there */ }
+  }
+  const KINDS = ["setup", "front", "back", "sleeve"];
+  function resetState() {
+    stitches.fill(0); colors.fill(0); holds.fill(0); splitMarks.fill(0); section.fill("");
+    hideL = hideR = false; flipDir = false; rulesText = DEFAULT_RULES;
+  }
+  // Everything that belongs to the project rather than to one piece goes back to the starting values.
+  function resetShared() {
+    Object.assign(g, DEFAULTS);
+    yarn.url = "";
+    for (const k of Object.keys(amts)) amts[k] = "";
+    for (const k of Object.keys(trims)) trims[k] = { w: "", l: "" };
+    gx.stock = { t1: "", t2: "" }; gx.rib = { ...gxBlank(), a: 1, b: 1 }; gx.int = gxBlank(); gx.trim = { ...gxBlank(), dir: "Vertical" };
+    gaugeTouched = false; weightTouched = false;
+    pieceData.front = pieceData.back = pieceData.sleeve = null; dirtyPieces.clear(); lastShared = null;
+  }
+  const fmtGrams = (n) => (Math.round(n * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const AMT_LABEL = { front: "Front amount used", back: "Back amount used", sleeve: "Sleeve amount used (one sleeve, counted twice)" };
+  function renderTotal() {
+    const n = (v) => (v === "" ? 0 : v);
+    $("yarnTotal").textContent = fmtGrams(n(amts.front) + n(amts.back) + 2 * n(amts.sleeve) + n(amts.collar) + 2 * n(amts.band)) + " g";
+  }
+  // Centimetres to stitches or rows with the Trim gauge, rounded up. Horizontal trim: width is stitches and length is rows. Vertical: the other way round.
+  function renderTrims() {
+    const t = gx.trim, horiz = t.dir === "Horizontal";
+    const perCmSt = t.stN && t.stCm ? t.stN / t.stCm : 0, perCmRw = t.rwN && t.rwCm ? t.rwN / t.rwCm : 0;
+    $("trimsNote").textContent = !perCmSt || !perCmRw
+      ? "Fill in the Trim gauge (Setup, Gauge from your swatch, Trim) to turn centimetres into stitches and rows."
+      : `Trim is knit ${t.dir.toLowerCase()}, so Width is in ${horiz ? "stitches" : "rows"} and Length is in ${horiz ? "rows" : "stitches"}.`;
+    for (const k of Object.keys(trims)) for (const f of ["w", "l"]) {
+      const cm = trims[k][f], inStitches = (f === "w") === horiz, per = inStitches ? perCmSt : perCmRw;
+      $(`trc_${k}_${f}`).textContent = cm !== "" && per ? `= ${Math.ceil(cm * per - 1e-9)} ${inStitches ? "stitches" : "rows"}` : "";
+    }
+  }
+  function syncYarn() {
+    $("yarnUrl").value = yarn.url;
+    const link = $("yarnOpen"), ok = isLink(yarn.url);
+    link.hidden = !ok;
+    if (ok) link.href = yarn.url; else link.removeAttribute("href");
+    syncAmts();
+  }
+  function syncAmts() {
+    const put = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v; };
+    $("pieceAmtLab").textContent = AMT_LABEL[curPiece];
+    put("pieceAmt", amts[curPiece]); put("amt_collar", amts.collar); put("amt_band", amts.band);
+    for (const k of Object.keys(trims)) for (const f of ["w", "l"]) put(`tr_${k}_${f}`, trims[k][f]);
+    renderTotal(); renderTrims();
+  }
+  // A box that holds a number of zero or more; empty means not filled in.
+  function bindAmt(id, get, set) {
+    const e = $(id);
+    e.addEventListener("input", () => {
+      if (e.value === "") set("");
+      else { const v = +e.value; if (!Number.isFinite(v) || v < 0 || v > 1e6) { e.setAttribute("aria-invalid", "true"); return; } set(v); }
+      e.removeAttribute("aria-invalid"); renderTotal(); renderTrims(); markDirty();
+    });
+    e.addEventListener("change", () => { e.value = get(); e.removeAttribute("aria-invalid"); });
+  }
+  bindAmt("pieceAmt", () => amts[curPiece], (v) => { amts[curPiece] = v; });
+  bindAmt("amt_collar", () => amts.collar, (v) => { amts.collar = v; });
+  bindAmt("amt_band", () => amts.band, (v) => { amts.band = v; });
+  for (const k of Object.keys(trims)) for (const f of ["w", "l"]) bindAmt(`tr_${k}_${f}`, () => trims[k][f], (v) => { trims[k][f] = v; });
+  $("yarnUrl").addEventListener("input", () => { yarn.url = $("yarnUrl").value.trim(); syncYarn(); markDirty(); });
+  function syncGx() {
+    for (const tab of Object.keys(gx)) for (const k of Object.keys(gx[tab])) { const e = $(`gx_${tab}_${k}`); if (e && document.activeElement !== e) e.value = gx[tab][k]; }
+  }
+  for (const tab of Object.keys(gx)) for (const k of Object.keys(gx[tab])) {
+    const e = $(`gx_${tab}_${k}`);
+    if (k === "dir") { e.addEventListener("change", () => { gx[tab][k] = e.value; renderTrims(); markDirty(); }); continue; }
+    e.addEventListener("input", () => {
+      if (k === "t1" || k === "t2") gx[tab][k] = e.value.slice(0, 12);
+      else if (e.value === "") gx[tab][k] = "";
+      else { const v = +e.value; if (!Number.isFinite(v) || v <= 0 || v > 1000) { e.setAttribute("aria-invalid", "true"); return; } gx[tab][k] = v; }
+      e.removeAttribute("aria-invalid"); renderTrims(); markDirty();
+    });
+    e.addEventListener("change", () => { e.value = gx[tab][k]; e.removeAttribute("aria-invalid"); });
+  }
+  const gTabs = [...document.querySelectorAll(".gtab")], gPanels = { stock: $("gpStock"), rib: $("gpRib"), int: $("gpInt"), trim: $("gpTrim") };
+  function showGTab(id) {
+    gTabs.forEach((t) => { const on = t.dataset.g === id; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+    for (const k in gPanels) gPanels[k].hidden = k !== id;
+    $("gaugeScope").hidden = id === "stock";
+    $("gaugeScope").textContent = id === "trim" ? "The Trims tab uses this gauge to turn centimetres into stitches and rows."
+      : "The grid, the Drafting tab and the Transfer button use the Stockinette gauge. Ribbing and Intarsia are saved as reference.";
+  }
+  gTabs.forEach((t, i) => {
+    t.addEventListener("click", () => showGTab(t.dataset.g));
+    t.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); const n = gTabs[(i + d + gTabs.length) % gTabs.length]; n.focus(); showGTab(n.dataset.g);
+    });
+  });
+  showGTab("stock");
+  const pieceCfg = () => PIECES.find((x) => x.id === curPiece).cfg;
+  function syncPieceTabs() {
+    document.querySelectorAll(".ptab").forEach((t) => {
+      const on = t.dataset.p === (trimsOn ? "trims" : curPiece);
+      t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1;
+    });
+    $("piecePanel").setAttribute("aria-labelledby", "ptab" + cap(curPiece));
+    $("piecePanel").hidden = trimsOn; $("trimsPanel").hidden = !trimsOn;
+    $("dSetup").dataset.piece = curPiece;
+    $("pieceAmtLab").textContent = AMT_LABEL[curPiece];
+  }
+  // Show the open piece's data everywhere: the controls, the stitch grid, the drafting grid and the Knitting tab.
+  function refreshAll() {
+    undoStack.length = 0; undoBtn.disabled = true;
+    hasCheck = false; clearMarks(); checkPanel.classList.remove("stale"); showCheckPanel();
+    syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs();
+    sel = null; renderSel();
+    if (mode === "knit") enterKnit();
+    delete dCanvas.dataset.centered;
+    if (mode === "draft") enterDraft();
+    needHome = true;
+    if (mode !== "draft") { home(); needHome = false; }
+    hover(null);
+  }
+  function openPiece() {
+    resetState();
+    setPieceCfg(pieceCfg());                           // the control points must match the piece before its data is applied
+    const d = pieceData[curPiece];
+    if (d) applyData(d); else applyDraft(null);
+    for (const p of PTS) if (p.optional && !draft.pts[p.id]) { $("dx_" + p.id).value = ""; $("dy_" + p.id).value = ""; }
+    refreshAll();
+  }
+  // A new piece starts with the same gauge, weights, needles, rules and yarn link as Front, and an empty grid.
+  function blankFrom(src) {
+    const d = JSON.parse(JSON.stringify(src || {}));
+    for (const k of ["grid", "hold", "stitch", "section", "splitMarks", "draft"]) delete d[k];
+    if (d.yarn) d.yarn.amt = "";
+    return d;
+  }
+  function setTrims(on) {
+    if (on === trimsOn) return;
+    closeMenus(); closeModal(true); closePick(true);
+    if (on) trimScroll = { sx: sheet.scrollLeft, sy: sheet.scrollTop, dx: dCanvas.scrollLeft, dy: dCanvas.scrollTop };   // hiding a panel can reset its scroll position
+    trimsOn = on; syncPieceTabs();
+    if (!on && trimScroll) { sheet.scrollLeft = trimScroll.sx; sheet.scrollTop = trimScroll.sy; dCanvas.scrollLeft = trimScroll.dx; dCanvas.scrollTop = trimScroll.dy; }
+    if (loaded) updateText(metrics);
+  }
+  function setPiece(id) {
+    if (id === curPiece || !PIECES.some((x) => x.id === id)) return;
+    closeMenus(); closeModal(true); closePick(true);
+    if (loaded) pieceData[curPiece] = serialize();
+    curPiece = id;
+    syncPieceTabs();
+    if (!loaded) return;                               // the saved data is applied once it arrives
+    if (!pieceData[id]) { pieceData[id] = blankFrom(pieceData.front); dirtyPieces.add(id); }
+    openPiece();
+    markDirty();
+  }
+  let saveTimer = null, saving = false, again = false, lastShared = null;
+  function markDirty() {
+    if (!curProject) return;
+    dirty = true; dirtyPieces.add(curPiece);
+    if (!canSave) return;
+    setStatus("saving");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 700);
+  }
+  function markIndexDirty() {
+    indexDirty = true;
+    if (!canSave) return;
+    setStatus("saving");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 700);
+  }
+  async function flush() {
+    if (saving) { again = true; return; }
+    saving = true;
+    const proj = curProject, pid = proj && proj.id;
+    let failed = null, wrote = false;
+    try {
+      if (proj) {
+        const sh = JSON.stringify(serializeShared());     // the shared setup goes first so a failed save never loses it
+        if (sh !== lastShared) { await persist("setup", JSON.parse(sh), pid); lastShared = sh; wrote = true; }
+        for (const id of [...dirtyPieces]) {
+          failed = id; dirtyPieces.delete(id);
+          await persist(id, id === curPiece ? serialize() : pieceData[id], pid);
+          failed = null; wrote = true;
+        }
+        if (wrote) { proj.updated = Date.now(); indexDirty = true; }
+      }
+      if (indexDirty) { await persist("projects", { v: 1, list: projects }); indexDirty = false; }
+      setStatus(store ? "saved" : "local");
+    } catch (err) {
+      if (failed) dirtyPieces.add(failed);
+      if (err && err.code === "invalid_argument") { canSave = false; setStatus("readonly"); }
+      else setStatus("error");
+    } finally {
+      saving = false;
+      if (again) { again = false; flush(); }
+    }
+  }
+  async function flushNow() {
+    clearTimeout(saveTimer);
+    for (let i = 0; i < 100 && saving; i++) await new Promise((r) => setTimeout(r, 30));
+    await flush();
+    for (let i = 0; i < 100 && saving; i++) await new Promise((r) => setTimeout(r, 30));
+  }
+  function unlock() { sheet.classList.remove("loading"); sheet.removeAttribute("inert"); }
+
+  /* ---------- Projects ---------- */
+  const fmtDate = (t) => new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  const uniqueName = (base) => {
+    const names = new Set(projects.map((x) => x.name));
+    let n = base.slice(0, 74), i = 1;
+    while (names.has(n)) { i++; n = base.slice(0, 74) + " " + i; }
+    return n;
+  };
+  async function loadIndex() {
+    const d = await loadDoc("projects");
+    let list = [];
+    if (d && Array.isArray(d.list)) {
+      list = d.list.filter((x) => x && /^[a-z0-9]{3,12}$/.test(x.id) && typeof x.name === "string")
+        .map((x) => ({ id: x.id, name: x.name.slice(0, 80) || "Untitled", created: Number.isFinite(x.created) ? x.created : Date.now(), updated: Number.isFinite(x.updated) ? x.updated : Date.now() }));
+    } else {                                           // first visit since projects existed: the pattern saved earlier becomes the first project
+      for (const kind of KINDS) if (await loadDoc(kind, "main")) { const t = Date.now(); list = [{ id: "main", name: "My sweater", created: t, updated: t }]; indexDirty = true; break; }
+    }
+    projects = list;
+  }
+  async function saveIndexNow() {
+    try { await persist("projects", { v: 1, list: projects }); indexDirty = false; setStatus(store ? "saved" : "local"); return true; }
+    catch (e) { setStatus("error"); return false; }
+  }
+  function say(msg) { $("homeMsg").textContent = msg; }
+  function projectRow(p) {
+    const li = document.createElement("li"); li.className = "prow";
+    const name = document.createElement("input");
+    name.className = "pname"; name.type = "text"; name.maxLength = 80; name.value = p.name; name.spellcheck = false;
+    name.setAttribute("aria-label", "Project name");
+    name.addEventListener("change", async () => {
+      const v = name.value.trim().slice(0, 80);
+      if (!v) { name.value = p.name; return; }
+      p.name = v; name.value = v; await saveIndexNow();
+    });
+    const meta = document.createElement("span"); meta.className = "pmeta"; meta.textContent = "Edited " + fmtDate(p.updated);
+    const btns = document.createElement("div"); btns.className = "pbtns";
+    const mk = (label, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (cls ? " " + cls : ""); b.textContent = label; b.addEventListener("click", fn); return b; };
+    const showMain = () => {
+      btns.replaceChildren(
+        mk("Open", "pri", () => { try { location.hash = p.id + "-front-stitches"; } catch (e) { openProject(p.id, { piece: "front", mode: "stitch", trims: false }); } }),
+        mk("Duplicate", "", async (e) => { e.target.disabled = true; await duplicateProject(p); }),
+        mk("Delete", "", showConfirm));
+      btns.firstChild.setAttribute("aria-label", "Open " + p.name);
+    };
+    const showConfirm = () => {
+      const q = document.createElement("span"); q.className = "pconf"; q.textContent = "Delete this project and everything in it?";
+      const del = mk("Delete", "danger", async () => { await deleteProject(p); });
+      btns.replaceChildren(q, del, mk("Keep", "", () => { showMain(); btns.lastChild.focus(); }));
+      del.focus();
+    };
+    showMain();
+    li.append(name, meta, btns);
+    return li;
+  }
+  function renderHome() {
+    const ul = $("plist");
+    const sorted = [...projects].sort((a, b) => b.updated - a.updated);
+    $("homeEmpty").hidden = sorted.length > 0;
+    ul.replaceChildren(...sorted.map(projectRow));
+  }
+  async function showHome() {
+    const tok = ++openTok;
+    closeMenus(); closeModal(true); closePick(true);
+    if (curProject) await flushNow();
+    if (tok !== openTok) return;
+    curProject = null; loaded = false;
+    $("appView").hidden = true; $("homeView").hidden = false;
+    $("sub").textContent = "All your sweaters";
+    document.title = "Knitpicky Sweater Planner";
+    renderHome(); say("");
+    if (canSave) setStatus(store ? "saved" : "local");
+  }
+  async function openProject(pid, h) {
+    const tok = ++openTok;
+    closeMenus(); closeModal(true); closePick(true);
+    if (curProject) await flushNow();
+    if (tok !== openTok) return;
+    const entry = projects.find((x) => x.id === pid);
+    if (!entry) { await showHome(); return; }
+    loaded = false; curProject = null;
+    sheet.classList.add("loading"); sheet.setAttribute("inert", ""); setStatus("loading");
+    $("homeView").hidden = true; $("appView").hidden = false;
+    const found = {};
+    try { for (const kind of KINDS) found[kind] = await loadDoc(kind, pid); }
+    catch (err) { if (tok !== openTok) return; canSave = false; loaded = true; unlock(); setStatus("loadfail"); return; }
+    if (tok !== openTok) return;
+    curProject = entry;
+    resetShared();
+    applyShared(found.setup || found.front);          // before the setup was shared, it was saved inside the Front piece
+    lastShared = found.setup ? JSON.stringify(serializeShared()) : null;
+    for (const pc of PIECES) pieceData[pc.id] = found[pc.id];
+    curPiece = h.piece; trimsOn = !!h.trims;
+    let needSave = false;
+    if (!pieceData[curPiece] && curPiece !== "front") { pieceData[curPiece] = blankFrom(pieceData.front); dirtyPieces.add(curPiece); needSave = true; }
+    syncPieceTabs(); showGTab("stock");
+    setMode(h.mode || mode || "stitch");
+    openPiece();
+    $("projName").value = entry.name;
+    document.title = entry.name + " · Knitpicky Sweater Planner";
+    loaded = true; unlock();
+    setStatus(store ? "saved" : "local");
+    if (needSave) markDirty();
+  }
+  async function newProject() {
+    const t = Date.now(), id = newId();
+    projects.push({ id, name: uniqueName("Untitled sweater"), created: t, updated: t });
+    if (!(await saveIndexNow())) { projects.pop(); say("Could not create the project."); return; }
+    try { location.hash = id + "-front-stitches"; } catch (e) { openProject(id, { piece: "front", mode: "stitch", trims: false }); }
+  }
+  async function duplicateProject(p) {
+    const id = newId();
+    try {
+      for (const kind of KINDS) { const d = await loadDoc(kind, p.id); if (d) await persist(kind, d, id); }
+      const t = Date.now();
+      projects.push({ id, name: uniqueName(p.name + " copy"), created: t, updated: t });
+      if (!(await saveIndexNow())) throw new Error("index");
+      say(`Duplicated "${p.name}".`);
+    } catch (err) {
+      for (const kind of KINDS) await removeDoc(kind, id);
+      projects = projects.filter((x) => x.id !== id);
+      say("Could not duplicate the project.");
+    }
+    renderHome();
+  }
+  async function deleteProject(p) {
+    for (const kind of KINDS) await removeDoc(kind, p.id);
+    projects = projects.filter((x) => x.id !== p.id);
+    await saveIndexNow();
+    say(`Deleted "${p.name}".`);
+    renderHome();
+  }
+  // Export every project to one file, and import such a file. Imported projects are added next to the ones you have.
+  async function saveFile(name, text) {
+    let d = null;
+    try { d = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { d = null; }
+    if (d) {
+      try { await d.save({ filename: name, data: text }); say("Export saved."); }
+      catch (e) { say(e && e.code === "declined" ? "Export cancelled." : "This view cannot save files."); }
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    say("Export saved to your downloads.");
+  }
+  async function exportAll() {
+    if (!projects.length) { say("There is nothing to export yet."); return; }
+    say("Preparing the export…");
+    try {
+      const out = { format: "knitpicky-export", v: 1, exported: new Date().toISOString(), projects: [] };
+      for (const p of projects) {
+        const docs = {};
+        for (const kind of KINDS) { const d = await loadDoc(kind, p.id); if (d) docs[kind] = d; }
+        out.projects.push({ name: p.name, created: p.created, updated: p.updated, docs });
+      }
+      await saveFile("knitpicky-projects-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify(out));
+    } catch (e) { say("Could not prepare the export."); }
+  }
+  async function importFile(file) {
+    if (!file) return;
+    if (file.size > 60e6) { say("That file is too large to be an export."); return; }
+    let j;
+    try { j = JSON.parse(await file.text()); } catch (e) { j = null; }
+    if (!j || j.format !== "knitpicky-export" || !Array.isArray(j.projects)) { say("That file is not a Knitpicky export."); return; }
+    let n = 0;
+    for (const ip of j.projects.slice(0, 200)) {
+      if (!ip || !ip.docs || typeof ip.docs !== "object") continue;
+      const id = newId(), t = Date.now();
+      try {
+        for (const kind of KINDS) { const d = ip.docs[kind]; if (d && typeof d === "object") await persist(kind, d, id); }
+        projects.push({ id, name: uniqueName(String(ip.name || "Imported sweater").slice(0, 80)), created: Number.isFinite(ip.created) ? ip.created : t, updated: Number.isFinite(ip.updated) ? ip.updated : t });
+        n++;
+      } catch (e) { for (const kind of KINDS) await removeDoc(kind, id); }
+    }
+    await saveIndexNow(); renderHome();
+    say(n ? `Imported ${n} project${n === 1 ? "" : "s"}.` : "No projects could be imported from that file.");
+  }
+  $("exportBtn").addEventListener("click", exportAll);
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; await importFile(f); });
+  $("newProj").addEventListener("click", newProject);
+  $("homeBtn").addEventListener("click", () => { try { location.hash = "home"; } catch (e) { showHome(); } });
+  $("projName").addEventListener("input", () => {
+    const v = $("projName").value.trim().slice(0, 80);
+    if (!curProject || !v) return;
+    curProject.name = v; document.title = v + " · Knitpicky Sweater Planner"; markIndexDirty();
+  });
+  $("projName").addEventListener("change", () => { if (curProject) $("projName").value = curProject.name; });
+
+  /* ---------- Saving to Supabase (the standalone website; inside Claude the built-in database is used) ---------- */
+  async function connectSupabase() {
+    const cfg = window.KNITPICKY_SUPABASE, sb = window.supabase.createClient(cfg.url, cfg.key);
+    let { data } = await sb.auth.getSession();
+    if (!data.session) {
+      $("appView").hidden = true; $("homeView").hidden = true; $("signInView").hidden = false;
+      $("sub").textContent = "Sign in to see your projects"; setStatus("signin");
+      data = await new Promise((resolve) => {
+        const msg = $("siMsg");
+        $("siForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = $("siEmail").value.trim();
+          if (!email) return;
+          $("siBtn").disabled = true; msg.textContent = "Sending…";
+          const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          $("siBtn").disabled = false;
+          msg.textContent = error ? "Could not send the link: " + error.message : "Check your email and open the link. You can leave this tab open.";
+        });
+        sb.auth.onAuthStateChange((ev, session) => { if (session) resolve({ session }); });
+      });
+      $("signInView").hidden = true;
+    }
+    const uid = data.session.user.id;
+    $("acctEmail").textContent = data.session.user.email || ""; $("acct").hidden = false;
+    $("signOut").addEventListener("click", async () => { await sb.auth.signOut(); location.hash = ""; location.reload(); });
+    return {
+      doc: (path) => ({
+        async get() {
+          const { data: row, error } = await sb.from("docs").select("data").eq("path", path).maybeSingle();
+          if (error) throw error;
+          return { exists: !!row, data: () => row.data };
+        },
+        async set(obj) {
+          const { error } = await sb.from("docs").upsert({ user_id: uid, path, data: obj, updated_at: new Date().toISOString() }, { onConflict: "user_id,path" });
+          if (error) throw error;
+        },
+        async delete() {
+          const { error } = await sb.from("docs").delete().eq("path", path);
+          if (error) throw error;
+        },
+      }),
+    };
+  }
+
+  async function init() {
+    buildSide();
+    { const h = parseHash(); curPiece = h.home ? "front" : h.piece; trimsOn = !!h.trims; }
+    syncPieceTabs();
+    setPieceCfg(pieceCfg());
+    syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs();
+    setMode(parseHash().mode || "stitch");
+    const timer = setTimeout(() => { if (!indexLoaded) { unlock(); setStatus("slow"); } }, 10000);
+    try {
+      if (window.KNITPICKY_SUPABASE && window.supabase && window.supabase.createClient) store = await connectSupabase();
+      else if (window.KNITPICKY_SUPABASE) throw new Error("The sign-in library did not load.");
+      else { try { store = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { store = null; } }
+      await loadIndex();
+      clearTimeout(timer);
+      indexLoaded = true; canSave = true;
+      if (indexDirty) await saveIndexNow();
+      await route();
+    } catch (err) {
+      clearTimeout(timer);
+      indexLoaded = true; canSave = false;
+      unlock();
+      $("appView").hidden = true; $("homeView").hidden = false; $("sub").textContent = "All your sweaters";
+      setStatus("loadfail");
+    }
+  }
+  init();
+})();
+</script>
+
+</body>
+</html>
