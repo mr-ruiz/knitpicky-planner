@@ -27,6 +27,19 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 .sheet.fit .col-dir .rw, .sheet.fit .col-wt .rw, .sheet.fit .col-tot .rw:not(.t10) { font-size: 0; }
 .sheet.fit .col-tot .rw.t10 { font-size: 8px; }
 .sheet.fit .col-sec input { font-size: 0; }
+/* Stitch Pattern: a small repeat, up to 12 x 12 */
+.stpat { margin: 0; padding: 12px 14px 14px; border: 1px solid var(--line-2); border-radius: 6px; min-width: 0; }
+.stpat legend { padding: 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.stpat-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+.stpat-top label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.stpat-top input { width: 4.2em; height: 30px; padding: 0 6px; font: 13px var(--font-num); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px; }
+.stpat-grid { display: grid; grid-template-columns: 2.2em repeat(var(--spc, 4), 34px); gap: 3px; width: max-content; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+.sp-ch, .sp-rh { display: grid; place-items: center; font: 500 11px var(--font-num); color: var(--ink-2); }
+.stpat-grid input { box-sizing: border-box; width: 34px; height: 34px; padding: 0; text-align: center; text-transform: uppercase; font: 600 15px var(--font-num); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px; caret-color: transparent; }
+.stpat-grid input[data-v="K"] { background: var(--paper-2); }
+.stpat-grid input[data-v="P"] { background: color-mix(in srgb, var(--accent) 20%, var(--paper)); border-color: var(--accent); }
+.stpat-grid input[data-v="T"] { background: color-mix(in srgb, var(--warn) 22%, var(--paper)); border-color: var(--warn); }
+.stpat-grid input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* Layout concept: a knitter's chart sheet. Shared setup strip, then three tabs. Stitches and Knitting share one
    scrolling sheet: Direction, Total Row, Section Row (and Weight per Row when knitting) frozen on the left,
    needles across, row 1 at the bottom. */
@@ -723,6 +736,16 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       </fieldset>
       <div class="dcanvas" id="dCanvas"><svg id="dSvg" role="img" aria-label="Pattern drafting grid in centimeters"></svg></div>
     </div>
+    <fieldset class="stpat" id="stPat">
+      <legend>Stitch Pattern</legend>
+      <div class="stpat-top">
+        <label>Rows <input id="spRows" type="number" min="1" max="12" step="1" inputmode="numeric"></label>
+        <label>Columns <input id="spCols" type="number" min="1" max="12" step="1" inputmode="numeric"></label>
+        <button class="btn" id="spClear" type="button">Clear</button>
+      </div>
+      <div class="stpat-grid" id="spGrid" role="group" aria-label="Stitch pattern grid"></div>
+      <p class="hint">Up to 12 rows and 12 columns. Type K for knit, P for purl or T for tuck in each box. Row 1 is at the bottom, like the Stitches grid. Arrow keys move between boxes.</p>
+    </fieldset>
   </section>
 
   <section class="work" id="panelWork" role="tabpanel" aria-labelledby="tabStitch">
@@ -2708,7 +2731,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       return out;
     };
     return {
-      v: 5, hide: { left: hideL, right: hideR }, flip: flipDir,
+      v: 5, hide: { left: hideL, right: hideR }, flip: flipDir, swatch: spSerialize(),
       section: section.slice(), splitMarks: Array.from(splitMarks).join(""), draft: { pts: draft.pts, both: draft.both, zoom: draft.zoom, marks: draft.marks, snap: draft.snap }, rule2: true, grid: rows(colors, (v) => v), hold: rows(holds, (v) => v), holdRule: true, stitch: rows(stitches, (v) => LETTERS[v]),
     };
   }
@@ -2740,6 +2763,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     splitMarks.fill(0);
     if (typeof d.splitMarks === "string") for (let r = 0; r < Math.min(ROWS, d.splitMarks.length); r++) { const m = d.splitMarks.charCodeAt(r) - 48; splitMarks[r] = m === 1 || m === 2 ? m : 0; }
     applyDraft(d.draft);
+    spApply(d.swatch);
   }
   // The setup shared by Front, Back and Sleeve: yarn, gauge, weights, needles and splits.
   function serializeShared() {
@@ -2927,14 +2951,88 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     resetState();
     setPieceCfg(pieceCfg());                           // the control points must match the piece before its data is applied
     const d = pieceData[curPiece];
-    if (d) applyData(d); else applyDraft(null);
+    if (d) applyData(d); else { applyDraft(null); spApply(null); }
     for (const p of PTS) if (p.optional && !draft.pts[p.id]) { $("dx_" + p.id).value = ""; $("dy_" + p.id).value = ""; }
     refreshAll();
   }
   // A new piece starts with the same gauge, weights, needles, rules and yarn link as Front, and an empty grid.
+  /* ---------- Stitch Pattern: a small repeat of up to 12 x 12 stitches, saved with each piece ---------- */
+  const SP_MAX = 12, spGrid = $("spGrid"), spRowsIn = $("spRows"), spColsIn = $("spCols");
+  const stPat = { r: 4, c: 4, cells: new Array(SP_MAX * SP_MAX).fill("") };     // cell (row, column) is at row * 12 + column, row 0 is row 1
+  const spInputs = [];
+  function spBuild() {
+    spGrid.style.setProperty("--spc", stPat.c);
+    spInputs.length = 0;
+    const frag = document.createDocumentFragment();
+    frag.appendChild(el("span", "sp-corner"));
+    for (let c = 0; c < stPat.c; c++) frag.appendChild(el("span", "sp-ch", String(c + 1)));
+    for (let r = stPat.r - 1; r >= 0; r--) {             // the top of the grid is the last row, row 1 sits at the bottom
+      frag.appendChild(el("span", "sp-rh", String(r + 1)));
+      for (let c = 0; c < stPat.c; c++) {
+        const inp = document.createElement("input");
+        inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false; inp.autocapitalize = "characters";
+        inp.value = stPat.cells[r * SP_MAX + c]; inp.dataset.v = inp.value; inp.dataset.r = r; inp.dataset.c = c;
+        inp.setAttribute("aria-label", `Stitch pattern row ${r + 1}, column ${c + 1}`);
+        spInputs.push(inp); frag.appendChild(inp);
+      }
+    }
+    spGrid.replaceChildren(frag);
+    spRowsIn.value = stPat.r; spColsIn.value = stPat.c;
+  }
+  const spAt = (r, c) => spInputs.find((i) => +i.dataset.r === r && +i.dataset.c === c);
+  function spFocus(r, c) { const i = spAt(r, c); if (i) { i.focus(); i.select(); } }
+  spGrid.addEventListener("focusin", (e) => { if (e.target.tagName === "INPUT") e.target.select(); });
+  spGrid.addEventListener("input", (e) => {
+    const i = e.target, r = +i.dataset.r, c = +i.dataset.c;
+    const ch = i.value.toUpperCase().replace(/[^KPT]/g, "").slice(-1);
+    i.value = ch; i.dataset.v = ch;
+    stPat.cells[r * SP_MAX + c] = ch;
+    markDirty();
+    if (ch) { if (c + 1 < stPat.c) spFocus(r, c + 1); else if (r + 1 < stPat.r) spFocus(r + 1, 0); }   // on to the next box
+  });
+  spGrid.addEventListener("keydown", (e) => {
+    const i = e.target; if (i.tagName !== "INPUT") return;
+    const r = +i.dataset.r, c = +i.dataset.c;
+    const go = { ArrowLeft: [r, c - 1], ArrowRight: [r, c + 1], ArrowUp: [r + 1, c], ArrowDown: [r - 1, c] }[e.key];
+    if (go) { e.preventDefault(); if (go[0] >= 0 && go[0] < stPat.r && go[1] >= 0 && go[1] < stPat.c) spFocus(go[0], go[1]); return; }
+    if (e.key === "Backspace" || e.key === "Delete") {
+      e.preventDefault();
+      if (i.value) { i.value = ""; i.dataset.v = ""; stPat.cells[r * SP_MAX + c] = ""; markDirty(); }
+      else if (e.key === "Backspace" && c > 0) { spFocus(r, c - 1); }
+    }
+  });
+  function spSize() {
+    const n = (v, def) => { const x = Math.round(+v); return Number.isFinite(x) && v !== "" ? Math.min(SP_MAX, Math.max(1, x)) : def; };
+    return { r: n(spRowsIn.value, stPat.r), c: n(spColsIn.value, stPat.c) };
+  }
+  function spResize() { const z = spSize(); if (z.r === stPat.r && z.c === stPat.c) { spRowsIn.value = z.r; spColsIn.value = z.c; return; } stPat.r = z.r; stPat.c = z.c; spBuild(); markDirty(); }
+  for (const inp of [spRowsIn, spColsIn]) {
+    inp.addEventListener("change", spResize);
+    inp.addEventListener("input", () => { const v = Math.round(+inp.value); if (inp.value !== "" && v >= 1 && v <= SP_MAX) spResize(); });
+  }
+  $("spClear").addEventListener("click", () => { stPat.cells.fill(""); spBuild(); markDirty(); });
+  function spSerialize() {
+    const rows = [];
+    for (let r = 0; r < SP_MAX; r++) rows.push(stPat.cells.slice(r * SP_MAX, (r + 1) * SP_MAX).map((v) => v || ".").join(""));
+    return { r: stPat.r, c: stPat.c, rows };
+  }
+  function spApply(d) {
+    stPat.r = 4; stPat.c = 4; stPat.cells.fill("");
+    if (d && typeof d === "object") {
+      const n = (v, def) => (Number.isFinite(v) ? Math.min(SP_MAX, Math.max(1, Math.round(v))) : def);
+      stPat.r = n(d.r, 4); stPat.c = n(d.c, 4);
+      if (Array.isArray(d.rows)) for (let r = 0; r < Math.min(SP_MAX, d.rows.length); r++) {
+        const row = typeof d.rows[r] === "string" ? d.rows[r] : "";
+        for (let c = 0; c < Math.min(SP_MAX, row.length); c++) stPat.cells[r * SP_MAX + c] = "KPT".includes(row[c]) ? row[c] : "";
+      }
+    }
+    spBuild();
+  }
+  spBuild();
+
   function blankFrom(src) {
     const d = JSON.parse(JSON.stringify(src || {}));
-    for (const k of ["grid", "hold", "stitch", "section", "splitMarks", "draft"]) delete d[k];
+    for (const k of ["grid", "hold", "stitch", "section", "splitMarks", "draft", "swatch"]) delete d[k];
     if (d.yarn) d.yarn.amt = "";
     return d;
   }
