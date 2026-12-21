@@ -1011,6 +1011,23 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   let metrics = { cw: 20, ch: 16, stPerCm: 2.2, rwPerCm: 3 };
   let mode = null, needHome = true, savedScroll = null;
   let rulesText = DEFAULT_RULES;
+  // Pattern Rules are saved on their own (not inside any project), so every project and piece shares one set and a new index.html never overwrites them.
+  let sharedRules = null;                            // null until the person edits the rules; then the saved text
+  let rulesTimer = 0;
+  function saveRulesNow() {
+    clearTimeout(rulesTimer); rulesTimer = 0;
+    const done = (ok) => { try { setStatus(ok ? (store ? "saved" : "local") : "error"); } catch (e) { /* status is cosmetic */ } };
+    if (sharedRules === null) return removeDoc("rules").then(() => done(true));
+    return persist("rules", { v: 1, text: sharedRules }).then(() => done(true), () => done(false));
+  }
+  const saveRulesSoon = () => { clearTimeout(rulesTimer); rulesTimer = setTimeout(saveRulesNow, 600); };
+  async function loadRules() {
+    try {
+      const d = await loadDoc("rules");
+      if (d && typeof d.text === "string" && d.text.trim()) { sharedRules = d.text.slice(0, 20000); rulesText = sharedRules; }
+      else { sharedRules = null; rulesText = DEFAULT_RULES; }
+    } catch (e) { /* no saved rules yet, or they could not be read: the starting rules are used */ }
+  }
   let flags = [], badRows = new Set(), hasCheck = false;
   const yarn = { url: "" };
   const amts = { front: "", back: "", sleeve: "", collar: "", band: "" };   // grams used, for each piece and trim
@@ -2257,6 +2274,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   function closeRules() {
     if (rulesModal.hidden) return;
     rulesModal.hidden = true;
+    if (rulesTimer) saveRulesNow();
     $("rReset").textContent = "Reset to starting rules";
     clearTimeout(resetTimer);
     if (rulesFocus && rulesFocus.focus) rulesFocus.focus({ preventScroll: true });
@@ -2265,13 +2283,13 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   $("rulesBtn").addEventListener("click", openRules);
   $("rClose").addEventListener("click", closeRules);
   rulesModal.addEventListener("pointerdown", (e) => { if (e.target === rulesModal) closeRules(); });
-  rulesArea.addEventListener("input", () => { rulesText = rulesArea.value.slice(0, 20000); markDirty(); });
+  rulesArea.addEventListener("input", () => { rulesText = rulesArea.value.slice(0, 20000); sharedRules = rulesText; saveRulesSoon(); });
   $("rReset").addEventListener("click", (e) => {
     const b = e.currentTarget;
     if (b.dataset.armed) {                          // second click confirms, since dialogs are unavailable
       delete b.dataset.armed;
       b.textContent = "Reset to starting rules";
-      rulesText = DEFAULT_RULES; rulesArea.value = rulesText; markDirty();
+      rulesText = DEFAULT_RULES; rulesArea.value = rulesText; sharedRules = null; saveRulesNow();
     } else {
       b.dataset.armed = "1";
       b.textContent = "Click again to replace all rules";
@@ -2690,7 +2708,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       return out;
     };
     return {
-      v: 5, hide: { left: hideL, right: hideR }, flip: flipDir, rules: rulesText,
+      v: 5, hide: { left: hideL, right: hideR }, flip: flipDir,
       section: section.slice(), splitMarks: Array.from(splitMarks).join(""), draft: { pts: draft.pts, both: draft.both, zoom: draft.zoom, marks: draft.marks, snap: draft.snap }, rule2: true, grid: rows(colors, (v) => v), hold: rows(holds, (v) => v), holdRule: true, stitch: rows(stitches, (v) => LETTERS[v]),
     };
   }
@@ -2698,12 +2716,14 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (!d || typeof d !== "object") return;
     hideL = !!(d.hide && d.hide.left); hideR = !!(d.hide && d.hide.right);
     flipDir = !!d.flip;
-    if (typeof d.rules === "string" && d.rules.trim()) rulesText = d.rules.slice(0, 20000);
-    if (!d.rule2) rulesText = rulesText.replace(/^(\s*2\s*[.)]\s*)If one side of a row contains[^\n]*$/m, (_, pre) => pre + RULE2);   // reword the old second rule once
-    if (!d.holdRule && !/\bhold\b/i.test(rulesText)) {           // add the Hold rule once to rules saved before it existed
+    const oldRules = sharedRules === null;            // rules saved inside a piece by an earlier version: the first one opened becomes the shared set
+    if (oldRules && typeof d.rules === "string" && d.rules.trim()) rulesText = d.rules.slice(0, 20000);
+    if (oldRules && !d.rule2) rulesText = rulesText.replace(/^(\s*2\s*[.)]\s*)If one side of a row contains[^\n]*$/m, (_, pre) => pre + RULE2);   // reword the old second rule once
+    if (oldRules && !d.holdRule && !/\bhold\b/i.test(rulesText)) {           // add the Hold rule once to rules saved before it existed
       const n = parseRules(rulesText).reduce((m, x) => Math.max(m, x.n), 0) + 1;
       rulesText = rulesText.replace(/\s*$/, "") + "\n" + n + ". " + HOLD_RULE + "\n";
     }
+    if (oldRules && typeof d.rules === "string" && rulesText.trim() !== DEFAULT_RULES.trim()) { sharedRules = rulesText; saveRulesSoon(); }
     stitches.fill(0); colors.fill(0); holds.fill(0);
     for (let r = 0; r < ROWS; r++) {
       section[r] = Array.isArray(d.section) && typeof d.section[r] === "string" ? digits(d.section[r]) : "";
@@ -2767,10 +2787,12 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   const newId = () => "p" + Math.random().toString(36).slice(2, 8);
   function docPath(kind, pid) {
     if (kind === "projects") return "pattern/projects";
+    if (kind === "rules") return "pattern/rules";
     return pid === "main" ? (kind === "front" ? "pattern/main" : "pattern/" + kind) : `pattern/${pid}-${kind}`;
   }
   function lsKey(kind, pid) {
     if (kind === "projects") return LS_KEY + "-projects";
+    if (kind === "rules") return LS_KEY + "-rules";
     return pid === "main" ? (kind === "front" ? LS_KEY : LS_KEY + "-" + kind) : `${LS_KEY}-${pid}-${kind}`;
   }
   async function loadDoc(kind, pid) {
@@ -2787,7 +2809,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   const KINDS = ["setup", "front", "back", "sleeve"];
   function resetState() {
     stitches.fill(0); colors.fill(0); holds.fill(0); splitMarks.fill(0); section.fill("");
-    hideL = hideR = false; flipDir = false; rulesText = DEFAULT_RULES;
+    hideL = hideR = false; flipDir = false; rulesText = sharedRules === null ? DEFAULT_RULES : sharedRules;
   }
   // Everything that belongs to the project rather than to one piece goes back to the starting values.
   function resetShared() {
@@ -3073,6 +3095,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     try { for (const kind of KINDS) found[kind] = await loadDoc(kind, pid); }
     catch (err) { if (tok !== openTok) return; canSave = false; loaded = true; unlock(); setStatus("loadfail"); return; }
     if (tok !== openTok) return;
+    if (!rulesTimer) await loadRules();               // pick up rule changes made in another project or on another laptop
+    if (tok !== openTok) return;
     curProject = entry;
     resetShared();
     applyShared(found.setup || found.front);          // before the setup was shared, it was saved inside the Front piece
@@ -3268,6 +3292,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       else if (window.KNITPICKY_SUPABASE) throw new Error("The sign-in library did not load.");
       else { try { store = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { store = null; } }
       await loadIndex();
+      await loadRules();
       clearTimeout(timer);
       indexLoaded = true; canSave = true;
       if (indexDirty) await saveIndexNow();
