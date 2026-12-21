@@ -9,7 +9,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout concept: a knitter's chart sheet. Shared setup strip, then three tabs. Stitches and Knitting share one
    scrolling sheet: Direction, Total Row, Section Row (and Weight per Row when knitting) frozen on the left,
@@ -409,6 +409,55 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 .rules-text { flex: 1; width: 100%; min-height: 280px; padding: 12px 14px; resize: vertical; font: 14px/1.55 var(--font-num); color: var(--ink); background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 6px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Sign-in card: cool green-grey paper, deep teal accent, Bricolage Grotesque + Figtree (same look as Body Log) */
+#signInView {
+  --a-bg: #f1f4f3; --a-surface: #ffffff; --a-surface2: #e8eeec; --a-fg: #15231f; --a-muted: #566863;
+  --a-line: #d3dcd9; --a-line-strong: #a9b9b4; --a-accent: #17615f; --a-soft: #d9eae7; --a-on: #ffffff; --a-danger: #b3261e;
+  display: grid; place-items: start center; padding: clamp(12px, 6vh, 56px) 0 24px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #signInView {
+    --a-bg: #0e1715; --a-surface: #15201e; --a-surface2: #1c2927; --a-fg: #e5eeeb; --a-muted: #93a6a1;
+    --a-line: #293a36; --a-line-strong: #46605a; --a-accent: #72c6bd; --a-soft: #1c3835; --a-on: #0a1412; --a-danger: #f3978f;
+  }
+}
+:root[data-theme="dark"] #signInView {
+  --a-bg: #0e1715; --a-surface: #15201e; --a-surface2: #1c2927; --a-fg: #e5eeeb; --a-muted: #93a6a1;
+  --a-line: #293a36; --a-line-strong: #46605a; --a-accent: #72c6bd; --a-soft: #1c3835; --a-on: #0a1412; --a-danger: #f3978f;
+}
+#signInView .auth {
+  width: 100%; max-width: 400px; min-width: 0; box-sizing: border-box; padding: 28px 24px 24px;
+  background: var(--a-surface); color: var(--a-fg); border: 1px solid var(--a-line); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(21, 35, 31, .08); font-family: "Figtree", "Segoe UI", system-ui, sans-serif; font-size: 15px; line-height: 1.45;
+}
+#signInView .auth-mark { display: block; margin: 0 auto 14px; width: 44px; height: 44px; color: var(--a-accent); }
+#signInView .auth h2 {
+  font-family: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif; font-size: 26px; font-weight: 700;
+  letter-spacing: -0.01em; text-align: center; margin: 0 0 4px; color: var(--a-fg); text-wrap: balance;
+}
+#signInView .auth .auth-sub { text-align: center; color: var(--a-muted); font-size: 14px; margin: 0 0 20px; text-wrap: balance; }
+#signInView .auth form { display: grid; gap: 14px; margin: 0; }
+#signInView .auth .lab { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--a-muted); margin: 0 0 6px; }
+#signInView .auth input {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: var(--a-fg);
+  background: var(--a-surface); border: 1px solid var(--a-line-strong); border-radius: 8px;
+}
+#signInView .auth input::placeholder { color: var(--a-muted); opacity: .75; }
+#signInView .auth input:focus-visible, #signInView .auth button:focus-visible { outline: 2px solid var(--a-accent); outline-offset: 2px; }
+#signInView .auth .go {
+  min-height: 46px; margin-top: 4px; border: 1px solid var(--a-accent); border-radius: 8px; background: var(--a-accent); color: var(--a-on);
+  font: inherit; font-weight: 600; font-size: 16px; cursor: pointer;
+}
+#signInView .auth .go:hover { filter: brightness(1.1); }
+#signInView .auth .go:disabled { opacity: .55; cursor: wait; }
+#signInView .auth .links { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: 16px; }
+#signInView .auth .links button {
+  min-height: 36px; padding: 0 4px; border: 0; background: none; color: var(--a-accent); font: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+#signInView .auth .msg { min-height: 20px; margin: 12px 0 0; font-size: 14px; color: var(--a-muted); text-align: center; overflow-wrap: anywhere; }
+#signInView .auth .msg.err { color: var(--a-danger); }
 </style>
 <script>window.KNITPICKY_SUPABASE = { url: "https://mpfvzoxolizzcihurdzk.supabase.co", key: "sb_publishable_mc-8HvbVeQhcdb94RsG0mA_O9GcZi7x" };</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -427,16 +476,21 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   </header>
 
   <div id="signInView" hidden>
-    <section class="setup" aria-labelledby="siH">
+    <section class="auth" aria-labelledby="siH">
+      <svg class="auth-mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="18"/><path d="M10 17c9 5 19 5 28 0M7 25c11 6 23 6 34 0M11 34c9 4 17 4 26 0"/><path d="M33 8l12-4" />
+      </svg>
       <h2 id="siH">Sign in</h2>
-      <p class="hint" id="siHint">Use the same email and password on each laptop and your projects will be there on both.</p>
-      <form id="siForm" class="gline">
-        <input id="siEmail" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address">
-        <input id="siPass" type="password" required minlength="6" autocomplete="current-password" placeholder="Password" aria-label="Password">
-        <button class="btn pri" id="siBtn" type="submit">Sign in</button>
+      <p class="auth-sub" id="siHint">Use the same email and password on every laptop and your sweaters are always there.</p>
+      <form id="siForm">
+        <div id="siEmailRow"><label class="lab" for="siEmail">Email</label>
+          <input id="siEmail" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+        <div><label class="lab" for="siPass" id="siPassLab">Password</label>
+          <input id="siPass" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
+        <button class="go" id="siBtn" type="submit">Sign in</button>
       </form>
-      <p class="hint"><button class="btn" id="siMode" type="button">Create an account</button> <button class="btn" id="siForgot" type="button">Forgot password?</button></p>
-      <p class="hint" id="siMsg" role="status" aria-live="polite"></p>
+      <div class="links"><button id="siMode" type="button">Create an account</button><button id="siForgot" type="button">Forgot password?</button></div>
+      <p class="msg" id="siMsg" role="status" aria-live="polite"></p>
     </section>
   </div>
 
@@ -3087,37 +3141,38 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
           $("siBtn").textContent = recovering ? "Save new password" : creating ? "Create account" : "Sign in";
           $("siMode").textContent = creating ? "I already have an account" : "Create an account";
           $("siPass").autocomplete = creating || recovering ? "new-password" : "current-password";
-          $("siPass").placeholder = recovering ? "New password" : "Password";
-          $("siEmail").hidden = recovering; $("siEmail").required = !recovering;
+          $("siPassLab").textContent = recovering ? "New password" : "Password";
+          $("siEmailRow").hidden = recovering; $("siEmail").required = !recovering;
           $("siMode").hidden = $("siForgot").hidden = recovering;
-          msg.textContent = "";
+          msg.textContent = ""; msg.classList.remove("err");
+          $("siHint").textContent = recovering ? "Pick a new password for your account." : creating ? "One account for all your laptops. Choose a password you will remember." : "Use the same email and password on every laptop and your sweaters are always there.";
         };
         $("siMode").addEventListener("click", () => { creating = !creating; setMode2(); });
         $("siForgot").addEventListener("click", async () => {
           const email = $("siEmail").value.trim();
           if (!email) { msg.textContent = "Type your email above first, then click Forgot password."; return; }
           const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-          msg.textContent = error ? "Could not send the email: " + error.message : "If that email has an account, a reset link is on its way. Open it in this browser.";
+          msg.classList.toggle("err", !!error); msg.textContent = error ? "Could not send the email: " + error.message : "If that email has an account, a reset link is on its way. Open it in this browser.";
         });
         $("siForm").addEventListener("submit", async (e) => {
           e.preventDefault();
           const email = $("siEmail").value.trim(), password = $("siPass").value;
           if (!password || (!recovering && !email)) return;
-          $("siBtn").disabled = true; msg.textContent = "Working…";
+          $("siBtn").disabled = true; msg.textContent = "Working…"; msg.classList.remove("err");
           try {
             if (recovering) {
               const { error } = await sb.auth.updateUser({ password });
-              if (error) { msg.textContent = "Could not save the password: " + error.message; return; }
+              if (error) { msg.textContent = "Could not save the password: " + error.message; msg.classList.add("err"); return; }
               const { data: d2 } = await sb.auth.getSession();
               if (d2.session) resolve({ session: d2.session });
             } else if (creating) {
               const { data: d, error } = await sb.auth.signUp({ email, password });
-              if (error) msg.textContent = "Could not create the account: " + error.message;
+              if (error) { msg.textContent = "Could not create the account: " + error.message; msg.classList.add("err"); }
               else if (d.session) resolve({ session: d.session });
               else msg.textContent = "Account created. Check your email to confirm it, then come back and sign in.";
             } else {
               const { data: d, error } = await sb.auth.signInWithPassword({ email, password });
-              if (error) msg.textContent = "Could not sign in: " + error.message;
+              if (error) { msg.textContent = "Could not sign in: " + error.message; msg.classList.add("err"); }
               else resolve({ session: d.session });
             }
           } finally { $("siBtn").disabled = false; }
