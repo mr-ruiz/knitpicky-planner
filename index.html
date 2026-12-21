@@ -429,11 +429,13 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   <div id="signInView" hidden>
     <section class="setup" aria-labelledby="siH">
       <h2 id="siH">Sign in</h2>
-      <p class="hint">Enter your email and we will send you a sign-in link. Sign in with the same email on each laptop and your projects will be there on both.</p>
+      <p class="hint" id="siHint">Use the same email and password on each laptop and your projects will be there on both.</p>
       <form id="siForm" class="gline">
         <input id="siEmail" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address">
-        <button class="btn pri" id="siBtn" type="submit">Email me a sign-in link</button>
+        <input id="siPass" type="password" required minlength="6" autocomplete="current-password" placeholder="Password" aria-label="Password">
+        <button class="btn pri" id="siBtn" type="submit">Sign in</button>
       </form>
+      <p class="hint"><button class="btn" id="siMode" type="button">Create an account</button> <button class="btn" id="siForgot" type="button">Forgot password?</button></p>
       <p class="hint" id="siMsg" role="status" aria-live="polite"></p>
     </section>
   </div>
@@ -2902,8 +2904,9 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   }
   async function saveIndexNow() {
     try { await persist("projects", { v: 1, list: projects }); indexDirty = false; setStatus(store ? "saved" : "local"); return true; }
-    catch (e) { setStatus("error"); return false; }
+    catch (e) { lastSaveError = (e && (e.message || e.code)) || String(e); try { console.error("Save failed", e); } catch (_) {} setStatus("error"); return false; }
   }
+  let lastSaveError = "";
   function say(msg) { $("homeMsg").textContent = msg; }
   function projectRow(p) {
     const li = document.createElement("li"); li.className = "prow";
@@ -2987,7 +2990,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   async function newProject() {
     const t = Date.now(), id = newId();
     projects.push({ id, name: uniqueName("Untitled sweater"), created: t, updated: t });
-    if (!(await saveIndexNow())) { projects.pop(); say("Could not create the project."); return; }
+    if (!(await saveIndexNow())) { projects.pop(); say("Could not create the project." + (lastSaveError ? " Reason: " + lastSaveError : "")); return; }
     try { location.hash = id + "-front-stitches"; } catch (e) { openProject(id, { piece: "front", mode: "stitch", trims: false }); }
   }
   async function duplicateProject(p) {
@@ -3078,17 +3081,51 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       $("appView").hidden = true; $("homeView").hidden = true; $("signInView").hidden = false;
       $("sub").textContent = "Sign in to see your projects"; setStatus("signin");
       data = await new Promise((resolve) => {
-        const msg = $("siMsg");
+        const msg = $("siMsg"); let creating = false, recovering = false;
+        const setMode2 = () => {
+          $("siH").textContent = recovering ? "Choose a new password" : creating ? "Create an account" : "Sign in";
+          $("siBtn").textContent = recovering ? "Save new password" : creating ? "Create account" : "Sign in";
+          $("siMode").textContent = creating ? "I already have an account" : "Create an account";
+          $("siPass").autocomplete = creating || recovering ? "new-password" : "current-password";
+          $("siPass").placeholder = recovering ? "New password" : "Password";
+          $("siEmail").hidden = recovering; $("siEmail").required = !recovering;
+          $("siMode").hidden = $("siForgot").hidden = recovering;
+          msg.textContent = "";
+        };
+        $("siMode").addEventListener("click", () => { creating = !creating; setMode2(); });
+        $("siForgot").addEventListener("click", async () => {
+          const email = $("siEmail").value.trim();
+          if (!email) { msg.textContent = "Type your email above first, then click Forgot password."; return; }
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+          msg.textContent = error ? "Could not send the email: " + error.message : "If that email has an account, a reset link is on its way. Open it in this browser.";
+        });
         $("siForm").addEventListener("submit", async (e) => {
           e.preventDefault();
-          const email = $("siEmail").value.trim();
-          if (!email) return;
-          $("siBtn").disabled = true; msg.textContent = "Sending…";
-          const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-          $("siBtn").disabled = false;
-          msg.textContent = error ? "Could not send the link: " + error.message : "Check your email and open the link. You can leave this tab open.";
+          const email = $("siEmail").value.trim(), password = $("siPass").value;
+          if (!password || (!recovering && !email)) return;
+          $("siBtn").disabled = true; msg.textContent = "Working…";
+          try {
+            if (recovering) {
+              const { error } = await sb.auth.updateUser({ password });
+              if (error) { msg.textContent = "Could not save the password: " + error.message; return; }
+              const { data: d2 } = await sb.auth.getSession();
+              if (d2.session) resolve({ session: d2.session });
+            } else if (creating) {
+              const { data: d, error } = await sb.auth.signUp({ email, password });
+              if (error) msg.textContent = "Could not create the account: " + error.message;
+              else if (d.session) resolve({ session: d.session });
+              else msg.textContent = "Account created. Check your email to confirm it, then come back and sign in.";
+            } else {
+              const { data: d, error } = await sb.auth.signInWithPassword({ email, password });
+              if (error) msg.textContent = "Could not sign in: " + error.message;
+              else resolve({ session: d.session });
+            }
+          } finally { $("siBtn").disabled = false; }
         });
-        sb.auth.onAuthStateChange((ev, session) => { if (session) resolve({ session }); });
+        sb.auth.onAuthStateChange((ev, session) => {
+          if (ev === "PASSWORD_RECOVERY") { recovering = true; setMode2(); $("siPass").value = ""; return; }
+          if (session && !recovering) resolve({ session });
+        });
       });
       $("signInView").hidden = true;
     }
