@@ -14,6 +14,19 @@
 /* Number boxes: no spinner arrows (typing only). */
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* Zoom out to fit: cells get tiny, so drop the text and keep only the 10-row and 10-needle labels. */
+.sheet.fit .px::after { content: none; }
+.sheet.fit .px { box-shadow: none; }
+.sheet.fit .px { background: color-mix(in srgb, var(--ink) 26%, transparent); }
+.sheet.fit .px[data-s="P"] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.sheet.fit .px[data-s="T"] { background: color-mix(in srgb, var(--ink) 42%, transparent); }
+.sheet.fit .px.hold { outline-width: 1px; outline-offset: -1px; }
+.sheet.fit .nl span { visibility: hidden; }
+.sheet.fit .nl.m span { visibility: visible; }
+.sheet.fit .rw:not(.mj) { box-shadow: none; }
+.sheet.fit .col-dir .rw, .sheet.fit .col-wt .rw, .sheet.fit .col-tot .rw:not(.t10) { font-size: 0; }
+.sheet.fit .col-tot .rw.t10 { font-size: 8px; }
+.sheet.fit .col-sec input { font-size: 0; }
 /* Layout concept: a knitter's chart sheet. Shared setup strip, then three tabs. Stitches and Knitting share one
    scrolling sheet: Direction, Total Row, Section Row (and Weight per Row when knitting) frozen on the left,
    needles across, row 1 at the bottom. */
@@ -752,6 +765,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <div class="gbtns">
           <button class="btn tL" type="button">Hide left half</button>
           <button class="btn tR" type="button">Hide right half</button>
+          <button class="btn tFit" type="button" aria-pressed="false" title="Shrinks the grid so the whole sweater panel fits on screen. Click again to go back.">Zoom out to fit</button>
         </div>
       </div>
       <div class="grp">
@@ -775,6 +789,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <div class="gbtns">
           <button class="btn tL" type="button">Hide left half</button>
           <button class="btn tR" type="button">Hide right half</button>
+          <button class="btn tFit" type="button" aria-pressed="false" title="Shrinks the grid so the whole sweater panel fits on screen. Click again to go back.">Zoom out to fit</button>
         </div>
       </div>
     </div>
@@ -1038,9 +1053,22 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   }
 
   /* ---------- sizing from gauge ---------- */
+  // "Zoom out to fit": shrink the cells so every needle and every row that has stitches fits in the sheet without scrolling.
+  let fit = false;
+  function usedRows() {
+    for (let r = ROWS - 1; r >= 0; r--) if (stitchCount(r) > 0) return Math.min(ROWS, r + 3);
+    return ROWS;
+  }
   function computeMetrics() {
     const stPerCm = g.stN / g.stCm, rwPerCm = g.rwN / g.rwCm;
     const ratio = rwPerCm / stPerCm;                // cell width : cell height
+    if (fit && sheet.clientWidth > 120 && sheet.clientHeight > 120) {
+      const cs = getComputedStyle(sheet), px = (v) => parseFloat(cs.getPropertyValue(v)) || 0;
+      const frozen = px("--dirw") + px("--totw") + px("--secw") + (sheet.classList.contains("knit") ? px("--wtw") : 0);
+      const availW = sheet.clientWidth - frozen - 4, availH = sheet.clientHeight - 40 - 4;
+      const ch = Math.max(1.5, Math.min(40, availH / usedRows(), availW / (Math.max(1, vis.length) * ratio)));
+      return { cw: ch * ratio, ch, stPerCm, rwPerCm };
+    }
     const ch = Math.max(g.zoom, 10 / ratio);        // never let cells get narrower than 10px
     return { cw: ch * ratio, ch, stPerCm, rwPerCm };
   }
@@ -1076,7 +1104,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       const y = +(H - k * m.ch).toFixed(2), seg = `M0 ${y}H${W}`;
       if (k % 10 === 0) major += seg; else minor += seg;
     }
-    $("lMinor").setAttribute("d", minor);
+    $("lMinor").setAttribute("d", m.cw < 5 || m.ch < 5 ? "" : minor);
     $("lMajor").setAttribute("d", major);
     $("lCenter").setAttribute("d", center);
   }
@@ -1435,6 +1463,22 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     keepScroll(layoutColumns);
     markDirty();
   }
+  function syncFitButtons() {
+    document.querySelectorAll(".tFit").forEach((b) => { b.textContent = fit ? "Back to normal zoom" : "Zoom out to fit"; b.setAttribute("aria-pressed", String(fit)); });
+    sheet.classList.toggle("fit", fit);
+  }
+  function setFit(on) {
+    if (fit === on) return;
+    if (on) {
+      fit = true; syncFitButtons(); applyLayout();
+      sheet.scrollTop = sheet.scrollHeight; sheet.scrollLeft = 0;       // row 1 is at the bottom
+    } else {
+      fit = false; syncFitButtons(); keepScroll(applyLayout);
+    }
+  }
+  document.querySelectorAll(".tFit").forEach((b) => b.addEventListener("click", () => setFit(!fit)));
+  let fitTimer = 0;
+  window.addEventListener("resize", () => { if (!fit) return; clearTimeout(fitTimer); fitTimer = setTimeout(() => { applyLayout(); sheet.scrollLeft = 0; }, 120); });
   document.querySelectorAll(".tL").forEach((b) => b.addEventListener("click", () => toggleHalf(true)));
   document.querySelectorAll(".tR").forEach((b) => b.addEventListener("click", () => toggleHalf(false)));
 
@@ -1620,6 +1664,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     });
   }
   $("zoom").addEventListener("input", (e) => {
+    if (fit) { fit = false; syncFitButtons(); }
     g.zoom = +e.target.value;
     keepScroll(applyLayout);
     markDirty();
@@ -2554,6 +2599,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     $("toolsStitch").hidden = m !== "stitch";
     $("toolsKnit").hidden = m !== "knit";
     sheet.classList.toggle("knit", m === "knit");
+    if (fit && work) { applyLayout(); sheet.scrollTop = sheet.scrollHeight; sheet.scrollLeft = 0; }
     if (m === "knit") sheet.tabIndex = 0; else sheet.removeAttribute("tabindex");
     for (const inp of secInputs) {
       inp.readOnly = m === "knit";
