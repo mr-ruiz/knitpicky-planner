@@ -11,6 +11,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
+/* Number boxes: no spinner arrows (typing only). */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 /* Layout concept: a knitter's chart sheet. Shared setup strip, then three tabs. Stitches and Knitting share one
    scrolling sheet: Direction, Total Row, Section Row (and Weight per Row when knitting) frozen on the left,
    needles across, row 1 at the bottom. */
@@ -3231,6 +3234,14 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       setStatus("loadfail");
     }
   }
+  // Number boxes change only by typing: the Up/Down arrow keys and the trackpad or mouse wheel are ignored.
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target && e.target.type === "number") e.preventDefault();
+  }, true);
+  document.addEventListener("wheel", (e) => {
+    const t = e.target;
+    if (t && t.type === "number" && document.activeElement === t) t.blur();
+  }, { passive: true, capture: true });
   init();
 })();
 </script>
