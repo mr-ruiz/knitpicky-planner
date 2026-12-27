@@ -1787,14 +1787,15 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const at = (n) => (typeof layer === "function" ? layer(n) : layer[idxOf(r, n)]);
     let nd = from;
     while (nd <= to) {
-      const v = at(nd), c = chg ? chg(nd) : false;
+      // chg(n): 1 = a needle added since the row below (gets a box of its own), 2 = outer needle of a decrease (red, stays in its box)
+      const v = at(nd), sp = chg ? chg(nd) === 1 : false;
       let end = nd;
-      while (end + 1 <= to && at(end + 1) === v && (chg ? chg(end + 1) : false) === c) end++;
+      while (end + 1 <= to && at(end + 1) === v && (chg ? chg(end + 1) === 1 : false) === sp) end++;
       const box = el("div", "run" + (v ? "" : " none") + (heldBit && v & 4 ? " hold" : ""));
       box.title = `${nameOf(v)}: needles ${fmtN(nd)} to ${fmtN(end)}`;
       if (end - nd + 1 >= 4) {
-        box.append(chipEl(fmtN(nd), node(v), c ? "chg" : ""), chipEl("…", el("span", "cv", "…"), "dots"), chipEl(fmtN(end), node(v), c ? "chg" : ""));
-      } else for (let k = nd; k <= end; k++) box.append(chipEl(fmtN(k), node(v), c ? "chg" : ""));
+        box.append(chipEl(fmtN(nd), node(v), chg && chg(nd) ? "chg" : ""), chipEl("…", el("span", "cv", "…"), "dots"), chipEl(fmtN(end), node(v), chg && chg(end) ? "chg" : ""));
+      } else for (let k = nd; k <= end; k++) box.append(chipEl(fmtN(k), node(v), chg && chg(k) ? "chg" : ""));
       frag.append(box);
       nd = end + 1;
     }
@@ -1847,15 +1848,18 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     let chgFn = null;
     if (r > 0 && (!side || r - 1 >= it.area.a)) {   // the first row of a split is not compared
       let pa = null, pb = null;
-      for (let nd = w0; nd <= w1; nd++) if (occ(r - 1, nd)) { if (pa === null) pa = nd; pb = nd; }
+      // The row below can reach further in than this row does, so it gets its own side window (inside a split).
+      const [p0, p1] = side && r - 1 >= it.area.a ? sideRange(r - 1, side, it.area) : [w0, w1];
+      for (let nd = p0; nd <= p1; nd++) if (occ(r - 1, nd)) { if (pa === null) pa = nd; pb = nd; }
       // A decrease: the row below reached further out on a side, so that side's outer needle is marked.
       const decL = pa !== null && pa < from, decR = pb !== null && pb > to;
-      chgFn = (n) => occ(r, n) !== occ(r - 1, n) || (decL && n === from) || (decR && n === to);
+      chgFn = (n) => (occ(r, n) !== occ(r - 1, n) ? 1 : (decL && n === from) || (decR && n === to) ? 2 : 0);
     }
     $("mStitches").replaceChildren(buildRunBoxes(r, sVal(r), stitchNode, sName, from, to, true, chgFn));
     const mini = (rr, box, cap, label, cmp) => {
       let a = null, b = null;
-      if (rr >= 0 && rr < ROWS) for (let nd = w0; nd <= w1; nd++) if (occ(rr, nd)) { if (a === null) a = nd; b = nd; }
+      const [m0, m1] = side && rr >= it.area.a && rr <= it.area.b ? sideRange(rr, side, it.area) : [w0, w1];   // a row inside the split has its own side limits
+      if (rr >= 0 && rr < ROWS) for (let nd = m0; nd <= m1; nd++) if (occ(rr, nd)) { if (a === null) a = nd; b = nd; }
       box.hidden = cap.hidden = a === null;
       if (a === null) { box.replaceChildren(); return; }
       cap.textContent = `${label} · row ${rr + 1}`;
