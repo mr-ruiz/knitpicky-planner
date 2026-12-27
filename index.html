@@ -723,7 +723,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <span class="glabel">Stitches</span>
         <div class="gbtns">
           <button class="btn primary" id="dTransfer" type="button">Transfer Control Points to Stitches</button>
-          <button class="btn primary" id="dTransferOutline" type="button" title="Stamps the Stitch Pattern onto every cell inside the garment outline, from the Top of Bottom Trim up">Transfer Outline to Stitches</button>
+          <button class="btn primary" id="dTransferOutline" type="button" title="Stamps the Stitch Pattern onto every cell inside the garment outline, from the Top of Bottom Trim up, and outlines the control points too">Transfer Outline to Stitches</button>
         </div>
       </div>
     </div>
@@ -2568,7 +2568,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   });
 
   /* Transfer to Stitches: thick outlines around the matching cells, in each point's color */
-  $("dTransfer").addEventListener("click", () => {
+  function transferPoints() {
     const marks = [], warn = [];
     for (const p of PTS) {
       if (!draft.pts[p.id]) continue;
@@ -2580,7 +2580,11 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     }
     draft.marks = marks; draft.snap = gaugeSnap();
     renderMarks(); drawDraftTable(); markDirty();
-    $("dNote").textContent = `Outlined ${marks.length} cells in the Stitches tab.` + (warn.length ? " Not placed or adjusted: " + warn.join("; ") + "." : "");
+    return { count: marks.length, warn };
+  }
+  $("dTransfer").addEventListener("click", () => {
+    const t = transferPoints();
+    $("dNote").textContent = `Outlined ${t.count} cells in the Stitches tab.` + (t.warn.length ? " Not placed or adjusted: " + t.warn.join("; ") + "." : "");
   });
   /* Transfer Outline to Stitches: stamp the Stitch Pattern onto every cell inside the garment outline.
      Rows start at the Top of Bottom Trim (nothing below it). The pattern's lower left box goes at needle 1 on that row, and the pattern repeats
@@ -2591,6 +2595,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (!stPat.cells.some(Boolean)) { note.textContent = "Type some stitches into the Stitch Pattern box first."; return; }
     const ids = CFG.outline.filter((id) => draft.pts[id]);
     if (ids.length < 3 || !draft.pts.tb) { note.textContent = "The outline needs its control points first."; return; }
+    const pts = transferPoints();                                      // the control points are outlined in the same step
     const cells = ids.map((id) => cellFor(id)), tbRow = cellFor("tb").row;
     // The right half of the outline in cell space (needle across, row up), closed along the center line, which sits at needle 0.5.
     const poly = [[0.5, 1], ...cells.map((c) => [c.n, c.row]), [0.5, cells[cells.length - 1].row]];
@@ -2627,8 +2632,9 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     }
     if (cells.some((c) => c.row > ROWS)) warn.push(`part of the outline is above row ${ROWS}`);
     if (skipped) warn.push(`${skipped} cells fall outside the needle range (${g.first} to ${g.last})`);
+    warn.push(...pts.warn);
     endStroke(rec);
-    note.textContent = `Stamped the Stitch Pattern onto ${placed} cells, from row ${tbRow} (Top of Bottom Trim) up to row ${top}. Undo in the Stitches tab reverses it.` + (warn.length ? " Note: " + warn.join("; ") + "." : "");
+    note.textContent = `Stamped the Stitch Pattern onto ${placed} cells, from row ${tbRow} (Top of Bottom Trim) up to row ${top}, and outlined ${pts.count} control point cells. Undo in the Stitches tab reverses the stamping.` + (warn.length ? " Note: " + warn.join("; ") + "." : "");
   });
   function renderMarks() {
     const frag = document.createDocumentFragment(), depth = new Map();
