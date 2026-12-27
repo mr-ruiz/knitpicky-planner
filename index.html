@@ -46,6 +46,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
    needles across, row 1 at the bottom. */
 :root {
   --bg: #EEF0F3;
+  --slate: #3F454D;
   --paper: #FFFFFF;
   --paper-2: #F4F6F9;
   --ink: #1B2430;
@@ -68,7 +69,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1319; --paper: #171C24; --paper-2: #1C222C; --ink: #E6EAF0; --ink-2: #98A5B8;
+    --slate: #343A44; --bg: #0F1319; --paper: #171C24; --paper-2: #1C222C; --ink: #E6EAF0; --ink-2: #98A5B8;
     --line: #262E3B; --line-2: #435068; --accent: #3CC4DA; --ok: #5CC48A; --warn: #F0975F; --hold: #FF6B6B;
     --p1: #7FA8E8; --t1: #0F1319; --p2: #F2705A; --t2: #0F1319; --p3: #F0BE52; --t3: #0F1319; --p4: #C58BCB; --t4: #0F1319;
     --shadow: 0 6px 24px rgba(0, 0, 0, .55); --scrim: rgba(0, 0, 0, .66);
@@ -76,7 +77,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0F1319; --paper: #171C24; --paper-2: #1C222C; --ink: #E6EAF0; --ink-2: #98A5B8;
+  --slate: #343A44; --bg: #0F1319; --paper: #171C24; --paper-2: #1C222C; --ink: #E6EAF0; --ink-2: #98A5B8;
   --line: #262E3B; --line-2: #435068; --accent: #3CC4DA; --ok: #5CC48A; --warn: #F0975F; --hold: #FF6B6B;
   --p1: #7FA8E8; --t1: #0F1319; --p2: #F2705A; --t2: #0F1319; --p3: #F0BE52; --t3: #0F1319; --p4: #C58BCB; --t4: #0F1319;
   --shadow: 0 6px 24px rgba(0, 0, 0, .55); --scrim: rgba(0, 0, 0, .66);
@@ -143,11 +144,12 @@ legend { padding: 0; font-weight: 600; font-size: 13px; }
 #appView { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 #homeView { min-width: 0; }
 .subh { margin: 16px 0 0; font-size: 13px; font-weight: 600; }
-.pamt { margin-top: 0; font-weight: 600; color: var(--ink); }
+.pband { background: var(--slate); padding: 14px 16px 18px; }
+.pamt { margin-top: 0; font-weight: 600; color: var(--ink); width: fit-content; max-width: 100%; }
 .gline.total { color: var(--ink); font-weight: 600; }
 .gline output { font: 600 14px var(--font-num); }
-.trims { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
-.trims .hint { grid-column: 1 / -1; margin: 0; }
+.trims { background: var(--slate); padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
+.trims .hint { grid-column: 1 / -1; margin: 0; color: #F3F5F8; }
 .conv { font: 500 13px var(--font-num); color: var(--accent); }
 .gline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; color: var(--ink-2); }
 input[type="number"] {
@@ -159,13 +161,13 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 .derived { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font: 12px/1.5 var(--font-num); color: var(--ink-2); }
 
 /* Pieces and yarn */
-.ptabs { display: flex; gap: 8px; padding-top: 4px; border-bottom: 4px solid var(--ink); overflow-x: auto; }
+.ptabs { display: flex; gap: 8px; padding-top: 4px; border-bottom: 4px solid var(--slate); overflow-x: auto; }
 .ptab {
   flex: none; padding: 17px 40px 15px; font: 800 19px/1 var(--font-ui); letter-spacing: .01em; color: var(--ink-2); background: var(--paper-2);
   border: 1px solid var(--line-2); border-bottom: 0; border-radius: 12px 12px 0 0; cursor: pointer;
 }
 .ptab:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, var(--paper-2)); }
-.ptab[aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); padding-top: 20px; }
+.ptab[aria-selected="true"] { color: #F3F5F8; background: var(--slate); border-color: var(--slate); padding-top: 20px; }
 .ptab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .zoomrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
 .zoomrow input[type="range"] { width: 140px; accent-color: var(--accent); }
@@ -700,10 +702,12 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 
   <div id="piecePanel" role="tabpanel" aria-labelledby="ptabFront">
 
-  <div class="gline pamt">
-    <label for="pieceAmt" id="pieceAmtLab">Front amount used</label>
-    <input id="pieceAmt" type="number" min="0" step="any" inputmode="decimal">
-    <span>g</span>
+  <div class="pband">
+    <div class="gline pamt setup">
+      <label for="pieceAmt" id="pieceAmtLab">Front amount used</label>
+      <input id="pieceAmt" type="number" min="0" step="any" inputmode="decimal">
+      <span>g</span>
+    </div>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Pattern sections" id="tablist">
