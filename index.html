@@ -423,6 +423,9 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 .pk-side { font-size: 20px; font-weight: 600; }
 .pk-note { font-size: 13px; color: var(--ink-2); }
 .rw.msplit { box-shadow: inset 4px 0 0 var(--accent); }
+.col-dir .rw.dsplit { display: flex; padding: 0; }
+.col-dir .rw.dsplit i { flex: 1; min-width: 0; font-style: normal; text-align: center; }
+.col-dir .rw.dsplit i + i { box-shadow: inset 1px 0 0 var(--line-2); }
 .sheet.knit .rw.split:not(.sel):not(.hov) { background: color-mix(in srgb, var(--accent) 9%, var(--paper-2)); }
 @media (max-width: 520px) { .pick-btns { grid-template-columns: 1fr; } .a-title { font-size: 30px; } }
 
@@ -1092,7 +1095,16 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   /* ---------- direction ---------- */
   const dirRight = (r) => ((r + 1) % 2 === 1) !== flipDir;
   const dirChar = (r) => (dirRight(r) ? "→" : "←");
-  function updateDirs() { for (let r = 0; r < ROWS; r++) dirEls[r].textContent = dirChar(r); }
+  // Inside a split the Direction cell is cut in half: the left half is the left side's carriage direction, the right half the right side's.
+  const dirFirst = new Array(ROWS).fill(null);    // which side is knit first for a split row ("left" or "right"), else null
+  function renderDir(r) {
+    const d = dirEls[r], first = dirFirst[r];
+    if (!first) { d.classList.remove("dsplit"); d.textContent = dirChar(r); return; }
+    const R = dirRight(r), leftRight = first === "left" ? R : !R, rightRight = first === "right" ? R : !R;
+    d.classList.add("dsplit");
+    d.replaceChildren(el("i", "", leftRight ? "→" : "←"), el("i", "", rightRight ? "→" : "←"));
+  }
+  function updateDirs() { for (let r = 0; r < ROWS; r++) renderDir(r); }
   function flipAll() { flipDir = !flipDir; updateDirs(); invalidateCheck(); markDirty(); refreshOpenPopup(); }
 
   /* ---------- visible columns ---------- */
@@ -1271,12 +1283,14 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     arr[idx] = val;
     syncEl(idx);
   }
+  let splitTimer = 0;
   function endStroke(rec) {
     if (!rec.length) return;
     undoStack.push(rec);
     if (undoStack.length > 100) undoStack.shift();
     undoBtn.disabled = false;
     invalidateCheck();
+    clearTimeout(splitTimer); splitTimer = setTimeout(() => { if (mode !== "draft") refreshSplits(); }, 150);
     markDirty();
   }
   function undo() {
@@ -1775,6 +1789,10 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     for (const r of splitMarked) { dirEls[r].classList.remove("split"); totEls[r].classList.remove("split"); }
     splitMarked = [];
     for (const s of splits) for (let r = s.a; r <= s.b; r++) { dirEls[r].classList.add("split"); totEls[r].classList.add("split"); splitMarked.push(r); }
+    const was = dirFirst.slice();
+    dirFirst.fill(null);
+    for (const s of splits) { const first = dirRight(s.a) ? "left" : "right"; for (let r = s.a; r <= s.b; r++) dirFirst[r] = first; }
+    for (let r = 0; r < ROWS; r++) if (was[r] !== dirFirst[r]) renderDir(r);
     $("splitInfo").textContent = splits.length
       ? `Split rows (tinted): ${splits.map((s) => `${s.a + 1} to ${s.b + 1}${s.manual ? " (marked)" : ""}`).join("; ")}. Click one to choose a side.`
       : `No splits found. Automatic splits need two sides with at least ${g.splitGap} empty needle${g.splitGap === 1 ? "" : "s"} between them, open above, for ${g.splitRows} or more rows. You can also mark rows in the Stitches tab.`;
@@ -2753,7 +2771,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     }
     sel = null; renderSel();
     showCheckPanel();
-    if (m === "knit") enterKnit();
+    if (m === "knit") enterKnit(); else if (m === "stitch") refreshSplits();
     if (m === "draft") enterDraft();
     if (work && !wasWork) {
       if (needHome) { home(); needHome = false; }
@@ -3045,7 +3063,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     hasCheck = false; clearMarks(); checkPanel.classList.remove("stale"); showCheckPanel();
     syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs();
     sel = null; renderSel();
-    if (mode === "knit") enterKnit();
+    if (mode === "knit") enterKnit(); else if (mode === "stitch") refreshSplits();
     delete dCanvas.dataset.centered;
     if (mode === "draft") enterDraft();
     needHome = true;
