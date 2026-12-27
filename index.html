@@ -333,6 +333,11 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 .m-block h3 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
 /* One row of boxes; each box is a set of needles that share the same stitch (or color). Sizes are in em so the row can shrink to fit. */
 .runs { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: .7em; overflow-x: auto; padding-bottom: 6px; font: 600 17px/1 var(--font-num); }
+.nbcap { margin: 0; font: 600 11px/1.2 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.runs.mini { opacity: .9; }
+.chip.chg { border-color: var(--hold); }
+.chip.chg .cn { color: var(--hold); font-weight: 700; background: color-mix(in srgb, var(--hold) 12%, var(--paper-2)); }
+.chip.chg .cv { color: var(--hold); font-weight: 700; }
 .run { flex: none; display: flex; gap: .35em; padding: .45em; border: 2px solid var(--ink-2); border-radius: .55em; }
 .run.none { border-style: dashed; border-color: var(--line-2); }
 .chip { display: flex; flex-direction: column; min-width: 3.1em; overflow: hidden; text-align: center; border: 1px solid var(--line-2); border-radius: .25em; }
@@ -942,7 +947,11 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       </div>
       <div class="m-block">
         <h3>Needles and stitches</h3>
+        <p class="nbcap" id="mNextCap" hidden></p>
+        <div class="runs mini" id="mNext" hidden></div>
         <div class="runs" id="mStitches"></div>
+        <p class="nbcap" id="mPrevCap" hidden></p>
+        <div class="runs mini" id="mPrev" hidden></div>
       </div>
       <div class="m-block">
         <h3>Colors</h3>
@@ -1773,19 +1782,19 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   const stitchNode = (v) => el("span", "cv st" + (v & 3), v & 3 ? LETTERS[v & 3] : v & 4 ? "H" : "–");   // v = stitch + 4 when held
   const colorNode = (v) => el("span", "cv co k" + v, v ? String(v) : "–");
   // Each run of needles with the same value gets its own box: [first] [...] [last], or every needle when the run is under four.
-  function buildRunBoxes(r, layer, node, nameOf, from, to, heldBit) {
+  function buildRunBoxes(r, layer, node, nameOf, from, to, heldBit, chg) {
     const frag = document.createDocumentFragment();
     const at = (n) => (typeof layer === "function" ? layer(n) : layer[idxOf(r, n)]);
     let nd = from;
     while (nd <= to) {
-      const v = at(nd);
+      const v = at(nd), c = chg ? chg(nd) : false;
       let end = nd;
-      while (end + 1 <= to && at(end + 1) === v) end++;
+      while (end + 1 <= to && at(end + 1) === v && (chg ? chg(end + 1) : false) === c) end++;
       const box = el("div", "run" + (v ? "" : " none") + (heldBit && v & 4 ? " hold" : ""));
       box.title = `${nameOf(v)}: needles ${fmtN(nd)} to ${fmtN(end)}`;
       if (end - nd + 1 >= 4) {
-        box.append(chipEl(fmtN(nd), node(v)), chipEl("…", el("span", "cv", "…"), "dots"), chipEl(fmtN(end), node(v)));
-      } else for (let k = nd; k <= end; k++) box.append(chipEl(fmtN(k), node(v)));
+        box.append(chipEl(fmtN(nd), node(v), c ? "chg" : ""), chipEl("…", el("span", "cv", "…"), "dots"), chipEl(fmtN(end), node(v), c ? "chg" : ""));
+      } else for (let k = nd; k <= end; k++) box.append(chipEl(fmtN(k), node(v), c ? "chg" : ""));
       frag.append(box);
       nd = end + 1;
     }
@@ -1798,6 +1807,12 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const set = () => rows.forEach((b) => { b.style.fontSize = fs + "px"; });
     set();
     while (fs > 9 && rows.some((b) => b.scrollWidth > b.clientWidth + 1)) { fs -= 0.5; set(); }
+    for (const b of [$("mNext"), $("mPrev")]) {      // the neighbouring rows are half the size
+      if (b.hidden) continue;
+      let f = fs / 2;
+      b.style.fontSize = f + "px";
+      while (f > 4.5 && b.scrollWidth > b.clientWidth + 1) { f -= 0.5; b.style.fontSize = f + "px"; }
+    }
   }
   function showRowItem(it) {
     const r = it.r, side = it.side, second = it.pass === 2;
@@ -1824,8 +1839,22 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       $("mWt").textContent = (cnt * (g.wG / g.wN)).toFixed(1) + " g";
       $("mCount").textContent = `${cnt} stitch${cnt === 1 ? "" : "es"} × ${fmtG(g.wG / g.wN)} g` + (side ? ` (${side} side)` : "");
     }
-    $("mStitches").replaceChildren(buildRunBoxes(r, (n) => stitches[idxOf(r, n)] + (holds[idxOf(r, n)] ? 4 : 0), stitchNode,
-      (v) => (v & 3 ? NAMES[v & 3] + (v & 4 ? ", Hold" : "") : v & 4 ? "Hold, no stitch" : "No stitch"), from, to, true));
+    const sName = (v) => (v & 3 ? NAMES[v & 3] + (v & 4 ? ", Hold" : "") : v & 4 ? "Hold, no stitch" : "No stitch");
+    const occ = (rr, n) => !!(stitches[idxOf(rr, n)] || holds[idxOf(rr, n)]);
+    const sVal = (rr) => (n) => stitches[idxOf(rr, n)] + (holds[idxOf(rr, n)] ? 4 : 0);
+    // Needles that differ from the row before are red. The previous and next rows are shown small, with the needles that differ from this row in red.
+    $("mStitches").replaceChildren(buildRunBoxes(r, sVal(r), stitchNode, sName, from, to, true, r > 0 ? (n) => occ(r, n) !== occ(r - 1, n) : null));
+    const [w0, w1] = side ? sideRange(r, side, it.area) : [g.first, g.last];
+    const mini = (rr, box, cap, label) => {
+      let a = null, b = null;
+      if (rr >= 0 && rr < ROWS) for (let nd = w0; nd <= w1; nd++) if (occ(rr, nd)) { if (a === null) a = nd; b = nd; }
+      box.hidden = cap.hidden = a === null;
+      if (a === null) { box.replaceChildren(); return; }
+      cap.textContent = `${label} · row ${rr + 1}`;
+      box.replaceChildren(buildRunBoxes(rr, sVal(rr), stitchNode, sName, a, b, true, (n) => occ(rr, n) !== occ(r, n)));
+    };
+    mini(r + 1, $("mNext"), $("mNextCap"), "Next row");
+    mini(r - 1, $("mPrev"), $("mPrevCap"), "Previous row");
     let anyColor = false;
     for (let nd = from; nd <= to; nd++) if (colors[idxOf(r, nd)]) { anyColor = true; break; }
     $("mColors").hidden = !anyColor;
