@@ -333,7 +333,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 .m-block h3 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
 /* One row of boxes; each box is a set of needles that share the same stitch (or color). Sizes are in em so the row can shrink to fit. */
 .runs { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: .7em; overflow-x: auto; padding-bottom: 6px; font: 600 22px/1 var(--font-num); }
-.nbcap { margin: 0; font: 600 11px/1.2 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.nbcap { margin: 0; font: 600 13px/1.2 var(--font-ui); color: var(--ink-2); }
 .runs.mini { opacity: .9; }
 .chip.chg { border-color: var(--hold); }
 .chip.chg .cn { color: var(--hold); font-weight: 700; background: color-mix(in srgb, var(--hold) 12%, var(--paper-2)); }
@@ -946,7 +946,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <div class="fact"><span class="fl">Weight per Row</span><span class="fv" id="mWt"></span><span class="fs" id="mCount"></span></div>
       </div>
       <div class="m-block">
-        <h3>Needles and stitches</h3>
+        <h3>Active Needles</h3>
         <p class="nbcap" id="mNextCap" hidden></p>
         <div class="runs mini" id="mNext" hidden></div>
         <div class="runs" id="mStitches"></div>
@@ -1851,7 +1851,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       box.hidden = cap.hidden = a === null;
       if (a === null) { box.replaceChildren(); return; }
       cap.textContent = `${label} · row ${rr + 1}`;
-      box.replaceChildren(buildRunBoxes(rr, sVal(rr), stitchNode, sName, a, b, true, cmp ? (n) => occ(rr, n) !== occ(r, n) : null));
+      box.replaceChildren(buildRunBoxes(rr, sVal(rr), stitchNode, sName, a, b, true, null));   // red marks only appear on the current row
     };
     mini(r + 1, $("mNext"), $("mNextCap"), "Next row", !side || r + 1 <= it.area.b);
     mini(r - 1, $("mPrev"), $("mPrevCap"), "Previous row", !side || r - 1 >= it.area.a);
