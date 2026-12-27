@@ -144,12 +144,12 @@ legend { padding: 0; font-weight: 600; font-size: 13px; }
 #appView { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 #homeView { min-width: 0; }
 .subh { margin: 16px 0 0; font-size: 13px; font-weight: 600; }
-.pband { background: var(--slate); padding: 14px 16px 18px; }
+.pband { padding: 0 0 14px; }
 .pamt { margin-top: 0; font-weight: 600; color: var(--ink); width: fit-content; max-width: 100%; }
 .gline.total { color: var(--ink); font-weight: 600; }
 .gline output { font: 600 14px var(--font-num); }
-.trims { background: var(--slate); padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
-.trims .hint { grid-column: 1 / -1; margin: 0; color: #F3F5F8; }
+.trims { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; min-width: 0; }
+.trims .hint { grid-column: 1 / -1; margin: 0; }
 .conv { font: 500 13px var(--font-num); color: var(--accent); }
 .gline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; color: var(--ink-2); }
 input[type="number"] {
@@ -167,7 +167,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   border: 1px solid var(--line-2); border-bottom: 0; border-radius: 12px 12px 0 0; cursor: pointer;
 }
 .ptab:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, var(--paper-2)); }
-.ptab[aria-selected="true"] { color: #F3F5F8; background: var(--slate); border-color: var(--slate); padding-top: 20px; }
+.ptab[aria-selected="true"] { color: var(--paper); background: var(--ink); border: 4px solid var(--slate); border-bottom: 0; padding: 14px 37px 15px; }
+.pbody { margin-top: -14px; border: 4px solid var(--slate); border-top: 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .ptab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .zoomrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
 .zoomrow input[type="range"] { width: 140px; accent-color: var(--accent); }
@@ -700,6 +701,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     <button class="ptab" role="tab" id="ptabTrims" type="button" data-p="trims" aria-selected="false" aria-controls="trimsPanel" tabindex="-1">Trims</button>
   </div>
 
+  <div class="pbody">
   <div id="piecePanel" role="tabpanel" aria-labelledby="ptabFront">
 
   <div class="pband">
@@ -915,6 +917,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <span>g (one band, counted twice)</span>
       </div>
     </section>
+  </div>
   </div>
   </div>
 </div>
