@@ -784,7 +784,6 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <span class="glabel">Edit</span>
         <div class="gbtns">
           <button class="btn" id="undo" type="button" disabled title="Undo (Ctrl or Cmd + Z)">Undo</button>
-          <button class="btn" id="mirror" type="button" title="Copies the right half (needle 1 and up) onto the left half (needle 0 and down), flipped around the center. Undo reverses it.">Mirror to Left Half</button>
         </div>
       </div>
       <div class="grp">
@@ -1447,59 +1446,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (m) toggleBrush(m[0], m[1]);
   });
 
-  /* ---------- mirror and halves ---------- */
-  // Edges of the right half's stitches in a row, as [leftmost, rightmost] needle, or null when it has none.
-  function halfEdges(r) {
-    let L = null, R = null;
-    for (let nd = 1; nd <= g.last; nd++) if (stitches[idxOf(r, nd)]) { if (L === null) L = nd; R = nd; }
-    return L === null ? null : [L, R];
-  }
-  // How many separate groups of stitches the right half has in a row (gaps of splitGap or more empty needles divide them).
-  function halfSides(r) {
-    let n = 0, gap = g.splitGap;
-    for (let nd = 1; nd <= g.last; nd++) {
-      if (stitches[idxOf(r, nd)]) { if (gap >= g.splitGap) n++; gap = 0; } else gap++;
-    }
-    return n;
-  }
-  $("mirror").addEventListener("click", () => {
-    // Needle n on the right pairs with needle 1 - n on the left (1 <-> 0, 2 <-> -1, ...).
-    // Rows in a split are ignored. A decrease of more than 1 stitch on the right half lands on the opposite side when mirrored, where the carriage comes from the other
-    // direction on that row. So from the first such row, the left half is shifted up one row: that row repeats the row below it,
-    // and the top row of the right half is not mirrored.
-    let first = -1, last = -1, prev = null;
-    const splitRow = new Uint8Array(ROWS);
-    for (let r = 0; r < ROWS; r++) {
-      const cur = halfEdges(r);
-      // Rows in a split (the right half stops short of the center, so the mirror leaves a gap, or rows marked as a split) are left out: the second side
-      // is knit with the carriage reversed, so nothing needs to shift for them.
-      const inSplit = splitMarks[r] === 1 || (splitMarks[r] !== 2 && cur && (cur[0] > 1 || halfSides(r) > 1));
-      splitRow[r] = inSplit ? 1 : 0;
-      if (cur && prev && first < 0 && !inSplit && (cur[0] - prev[0] > 1 || prev[1] - cur[1] > 1)) first = r;
-      prev = cur;
-      for (let n = 1; n <= g.last && last < r; n++) { const i = idxOf(r, n); if (stitches[i] || colors[i] || holds[i]) last = r; }
-    }
-    let stop = ROWS;
-    if (first >= 0) for (let r = first; r < ROWS; r++) if (splitRow[r]) { stop = r; break; }
-    const rec = [];
-    for (let r = 0; r < ROWS; r++) {
-      // The shift stops at the first split row: from there on the second side is knit reversed, so rows mirror in place
-      // (the row just below the split is the one that is dropped).
-      const sr = first < 0 || r < first || r >= stop ? r : stop === ROWS && r > last ? -1 : r - 1;
-      for (let n = 1; n <= g.last; n++) {
-        const t = 1 - n;
-        if (t < g.first) break;
-        const dst = idxOf(r, t), src = sr < 0 ? -1 : idxOf(sr, n);
-        setLayer(0, dst, src < 0 ? 0 : stitches[src], rec);
-        setLayer(1, dst, src < 0 ? 0 : colors[src], rec);
-        setLayer(2, dst, src < 0 ? 0 : holds[src], rec);
-      }
-    }
-    if (!rec.length) { flash("The left half already matches the right half."); return; }
-    endStroke(rec);
-    flash(first < 0 ? "Mirrored the right half onto the left half. Undo reverses it."
-      : `Mirrored the right half onto the left half. From row ${first + 1} the left half is shifted up one row so decreases land on the carriage side, and ${stop < ROWS ? `it stops at row ${stop + 1}, the first row of a split, where row ${stop} was left out` : `row ${last + 1} was not mirrored`}. Undo reverses it.`);
-  });
+  /* ---------- halves ---------- */
   function toggleHalf(left) {
     const nl = left ? !hideL : hideL, nr = left ? hideR : !hideR;
     if (!anyVisible(nl, nr)) return;
@@ -2038,11 +1985,13 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     return L === null ? null : [L, R];
   }
   function checkCarriage(thr) {
-    const out = [];
+    const out = [], splits = detectSplits();
     let prev = rowEdges(0);
     for (let r = 1; r < ROWS; r++) {
       const cur = rowEdges(r);
-      if (cur && prev) {
+      // Inside a split each side is knit on its own, and the second side is knit with the carriage reversed, so each side's outer edge
+      // always has the carriage coming from it. Those rows are not flagged.
+      if (cur && prev && !splits.some((x) => r >= x.a && r <= x.b)) {
         const left = cur[0] - prev[0], right = prev[1] - cur[1];
         const needL = left > thr, needR = right > thr, moves = dirRight(r);
         const pl = (n) => `${n} fewer stitch${n === 1 ? "" : "es"}`;
@@ -2253,7 +2202,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
           const m = x.text.match(/>\s*(\d+)/);
           const thr = m ? +m[1] : 1;
           x.items = checkCarriage(thr);
-          x.by = `Checked: a decrease of more than ${thr} stitch${thr === 1 ? "" : "es"} on one side (measured at the outer edges of each row) needs the carriage to be coming from that side, using the Direction column.`;
+          x.by = `Checked: a decrease of more than ${thr} stitch${thr === 1 ? "" : "es"} on one side (measured at the outer edges of each row) needs the carriage to be coming from that side, using the Direction column. Rows inside a split are skipped, because each side is knit on its own with the carriage reversed for the second side.`;
           for (const it of x.items) { badRows.add(it.r); dirEls[it.r].classList.add("bad"); totEls[it.r].classList.add("bad"); }
         } else if (x.kind === "hold") {
           x.items = checkHold();
@@ -2601,7 +2550,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const poly = [[0.5, 1], ...cells.map((c) => [c.n, c.row]), [0.5, cells[cells.length - 1].row]];
     const top = Math.min(ROWS, Math.max(...poly.map((q) => q[1])));
     const mod = (a, m) => ((a % m) + m) % m;
-    const rec = [], warn = [], region = new Map();
+    const rec = [], warn = [], region = new Map(), ideal = new Map();
     let placed = 0, skipped = 0, removed = 0;
     for (let k = tbRow; k <= top; k++) {
       const set = new Set(), xs = [];
@@ -2618,15 +2567,43 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       }
       xs.sort((a, b) => a - b);
       for (let j = 0; j + 1 < xs.length; j += 2) for (let n = Math.ceil(xs[j] - 1e-9); n <= Math.floor(xs[j + 1] + 1e-9); n++) set.add(n);
-      const reg = new Set();
+      ideal.set(k, [...set].filter((n) => n >= 1).sort((x, y) => x - y));
+    }
+    // Both sides are worked out together. The outline gives each row's ideal right half (and the left half is its mirror image), but Rule 2 says
+    // a side may lose more than 1 stitch against the row below only when the carriage is coming from that side. When both sides want a bigger
+    // decrease on the same row, the carriage side takes it and the other side loses 1 and finishes on the next row, when the carriage has turned.
+    // Rows in a split (the neckline) are left as the outline has them: there the second side is knit with the carriage reversed.
+    let prevR = null, prevL = null, delayed = 0;
+    for (let k = tbRow; k <= top; k++) {
+      const S = ideal.get(k), reg = new Set();
       region.set(k, reg);
-      for (const n of set) {
-        if (n < 1) continue;
-        for (const nn of [n, 1 - n]) {                                // right side, and the matching cell on the left
-          if (nn > g.last || nn < g.first) { skipped++; continue; }
-          reg.add(nn);
+      if (!S.length) { prevR = prevL = null; continue; }
+      const ER = S[S.length - 1];
+      let gap = false;
+      for (let i = 1; i < S.length; i++) if (S[i] - S[i - 1] - 1 >= g.splitGap) gap = true;
+      const inSplit = splitMarks[k - 1] === 1 || (splitMarks[k - 1] !== 2 && (S[0] > 1 || gap));
+      const add = (nd) => { if (nd > g.last || nd < g.first) skipped++; else reg.add(nd); };
+      if (inSplit) {
+        for (const n of S) { add(n); add(1 - n); }
+        prevR = ER; prevL = 1 - ER;
+        continue;
+      }
+      let R = ER, L = 1 - ER;
+      if (prevR !== null) {
+        const fromLeft = dirRight(k - 1);                              // the carriage moves right, so it is coming from the left side
+        if (prevR - R > 1 && fromLeft) { R = prevR - 1; delayed++; }   // the right side may only lose 1 now
+        if (L - prevL > 1 && !fromLeft) { L = prevL + 1; delayed++; }  // the left side may only lose 1 now
+        // A side that has been catching up must not dip below the row above it, or it leaves a notch (an empty cell with stitches on 3 sides).
+        const nx = ideal.get(k + 1);
+        if (nx && nx.length && !(splitMarks[k] === 1) && nx[0] === 1) {
+          const nR = nx[nx.length - 1];
+          if (R < prevR) R = Math.max(R, Math.min(prevR, nR));
+          if (L > prevL) L = Math.min(L, Math.max(prevL, 1 - nR));
         }
       }
+      for (let n = 1; n <= R; n++) add(n);
+      for (let nd = L; nd <= 0; nd++) add(nd);
+      prevR = R; prevL = L;
     }
     // Everything from the Top of Bottom Trim row up is overwritten: inside the outline each cell takes the pattern's stitch (an empty box
     // empties the cell), and outside the outline every stitch, color and hold is cleared. Rows below the trim are left alone.
@@ -2648,7 +2625,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (skipped) warn.push(`${skipped} cells fall outside the needle range (${g.first} to ${g.last})`);
     warn.push(...pts.warn);
     endStroke(rec);
-    note.textContent = `Stamped the Stitch Pattern onto ${placed} cells, from row ${tbRow} (Top of Bottom Trim) up to row ${top}, and cleared ${removed} cells outside the outline. Outlined ${pts.count} control point cells. Undo in the Stitches tab reverses it.` + (warn.length ? " Note: " + warn.join("; ") + "." : "");
+    note.textContent = `Stamped the Stitch Pattern onto ${placed} cells, from row ${tbRow} (Top of Bottom Trim) up to row ${top}, and cleared ${removed} cells outside the outline. Both sides follow Rule 2${delayed ? `: on ${delayed} side${delayed === 1 ? "" : "s"} a decrease of more than 1 stitch was split over two rows so it falls on the carriage side` : ""}. Outlined ${pts.count} control point cells. Undo in the Stitches tab reverses it.` + (warn.length ? " Note: " + warn.join("; ") + "." : "");
   });
   function renderMarks() {
     const frag = document.createDocumentFragment(), depth = new Map();
