@@ -2349,13 +2349,13 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     { id: "mid", name: "Shoulder Top", lockX: true, lockY: true },
     { id: "ao", name: "Armpit Outer", optional: true },
     { id: "ac", name: "Armpit Center" },
-    { id: "el", name: "Elbow" },
+    { id: "el", name: "Elbow", optional: true },
     { id: "bc", name: "Bottom Corner" },
     { id: "tb", name: "Top of Bottom Trim", lockX: true },
   ];
   const SLEEVE = {
     pts: SLEEVE_PTS,
-    outline: ["bc", "tb", "el", "ac", "ao", "mid"],          // Armpit Outer is skipped while it is empty
+    outline: ["bc", "tb", "el", "ac", "ao", "mid"],          // Armpit Outer and Elbow are skipped while they are empty
     defaults: () => ({ mid: [0, 0], ao: null, ac: [17, -10], el: [12, -30], bc: [9, -45], tb: [9, -40] }),
   };
   let CFG = BODY, PTS = BODY.pts;
