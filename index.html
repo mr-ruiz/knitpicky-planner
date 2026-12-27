@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Knitpicky Sweater Planner</title>
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADaElEQVR4Xu2bzW7TQBSFj+1JCg0SavsEbcUzILHogg1vxRPwdrCgapNuQEKCRBUSoPhv0HFw3HgcO7ZzJw72F6WLKM2cOXM9cz1z7by/+KAhhNYa3x+/IIpDuHARIcJHfMISPhw4G61qaHjw8PbsHSbeC0Q6Mr6zD348fkUQZe27+/jRY0blxXMkysiPnDTSegwDlGN8tAFD0yae48FxHGwbl7Z61r2l0+z89cUrKFcZznPk2dh0focgDqxEAjt+dX6NsTpJ5pOiaJ3N77EMlyuTGmBGgKu2GuDoZo20Ya1niwFtKZwDGA1F117V9ShBqkVKT+9XgcEAibA9Jow5gLN90Vq/7XNppNs1DEhSUO1sXQZtQz18i68C6Tp/P7/LZekZXImZ19vKBtnp2WJa2l5IPQ1zAGJEQBgHnUqF2cHE+S0pSNvBKJwDukTSQcH8q/erwGBAl8L9EAwGHML1LjEY0KXROAS9N0AV5dj7oslv83/Stw0U9+0lieN0f796t5m7Pouf3/ALJ2K7T5meFYo3N5LUzdWpJ4InZkBej+KJjTx6ZyOohy/Z/ccsGhWPq2zA+5kYcWVT1MOXrAEZzmvciJ0N5mFDIcLSzo0wkrz5M1A8qLRJ1ZzgW9ajqgTZxrYeGzNgpxkM6PTwWEBJLzd1r2nbehTLUiTJd6iqg4keJg1Ci3O+fcWaHCl4U8Pc/mmN0GfcwodZX5DWCL15eYNTbyJWI0Q9YZS1r1iQJAUN+I1nCBHAgwtm+VWXxKk7ES2S+oPn8OGudai0xKRO1O38Xa2T9Jeju/pbHdf8PjXFSSnObgcCO+v5l44/1bGRCPGHSg8iNC/NVSd2kVbd3WJWUZIei5YfjKR7DrvoKcKoEbo8v4bncmLMy3cQ6xgPi6nVGqHLsyuM1BiMJvPeQuNhMYMf+o3PB42jsbEalxZJ2YZ6yoqkquaUKswaoXRLqiCAm2xxtaVsi6xIY116nwkOBtQNmf+N3hvQ+0LJtQFpjRBrb8uI1vv88nAF4DpfttQFzOv3WSPEwuMy2jTWBCY5knrMGqEWbkograf3k+BggETYHhODAcc0WhIMBki4ekwMBhzTaEmg+CytJE1qhLiVvo/dniKiaPN5B8UHiSWpu2fHQ4tAsETGqBGqK1Aa6WeE8vR+DvgLY7eTgcl992oAAAAASUVORK5CYII=">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,10 +116,13 @@ h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spac
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; font-weight: 600; font-size: 13px; }
 .dopt { margin-left: 6px; font: 500 11px/1 var(--font-ui); color: var(--ink-2); }
-.gtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.gtab { padding: 5px 12px; font: 600 12.5px/1 var(--font-ui); color: var(--ink-2); background: var(--paper); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
-.gtab:hover { color: var(--ink); background: var(--paper-2); }
-.gtab[aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.gtabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; position: relative; z-index: 1; }
+.gtab { padding: 9px 16px 8px; font: 700 13px/1 var(--font-ui); color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 8px 8px 0 0; cursor: pointer; }
+.gtab:hover { color: var(--ink); background: color-mix(in srgb, var(--accent) 10%, var(--paper-2)); }
+.gtab[aria-selected="true"] { color: var(--ink); background: var(--paper); border-top: 3px solid var(--accent); padding-top: 7px; padding-bottom: 10px; margin-bottom: -1px; }
+.gtab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gbox { border: 1px solid var(--line-2); border-radius: 0 8px 8px 8px; background: var(--paper); padding: 12px 14px 8px; }
+.gbox .subh:first-child { margin-top: 0; }
 .gline input.tn { width: 5.2em; }
 .home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .home-head { margin-bottom: 12px; }
@@ -152,16 +156,19 @@ input[type="number"] {
 }
 input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
 .hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); text-wrap: pretty; }
-.zoom { display: flex; flex-direction: column; gap: 8px; }
-.zoom label { font-weight: 600; font-size: 13px; }
-.zoom input[type="range"] { width: 100%; max-width: 280px; accent-color: var(--accent); }
 .derived { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font: 12px/1.5 var(--font-num); color: var(--ink-2); }
 
 /* Pieces and yarn */
-.ptabs { display: flex; flex-wrap: wrap; gap: 8px; }
-.ptab { flex: none; padding: 9px 24px; font: 700 15px/1 var(--font-ui); color: var(--ink-2); background: var(--paper); border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; }
-.ptab:hover { color: var(--ink); background: var(--paper-2); }
-.ptab[aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.ptabs { display: flex; gap: 8px; padding-top: 4px; border-bottom: 4px solid var(--ink); overflow-x: auto; }
+.ptab {
+  flex: none; padding: 17px 40px 15px; font: 800 19px/1 var(--font-ui); letter-spacing: .01em; color: var(--ink-2); background: var(--paper-2);
+  border: 1px solid var(--line-2); border-bottom: 0; border-radius: 12px 12px 0 0; cursor: pointer;
+}
+.ptab:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, var(--paper-2)); }
+.ptab[aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); padding-top: 20px; }
+.ptab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.zoomrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+.zoomrow input[type="range"] { width: 140px; accent-color: var(--accent); }
 #piecePanel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .gline input[type="url"], .gline input[type="email"] { flex: 1 1 12rem; min-width: 0; padding: 6px 8px; font: 500 13px/1.2 var(--font-num); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 4px; }
@@ -571,6 +578,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
           <button type="button" class="gtab" role="tab" id="gtabInt" data-g="int" aria-selected="false" tabindex="-1" aria-controls="gpInt">Intarsia</button>
           <button type="button" class="gtab" role="tab" id="gtabTrim" data-g="trim" aria-selected="false" tabindex="-1" aria-controls="gpTrim">Trim</button>
         </div>
+        <div class="gbox">
         <div id="gpStock" role="tabpanel" aria-labelledby="gtabStock">
           <div class="gline">
             <input id="stN" type="number" min="0" step="any" inputmode="decimal" aria-label="Stitches counted in swatch">
@@ -649,6 +657,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
             <span>cm at</span><input id="gx_trim_t2" class="tn" type="text" maxlength="12" inputmode="decimal" placeholder="e.g. 7" aria-label="Tension for the row count"><span>tension</span>
           </div>
         </div>
+        </div>
         <p class="hint" id="gaugeScope">The grid, the Drafting tab and the Transfer button use the Stockinette gauge. Ribbing and Intarsia are saved as reference.</p>
       </fieldset>
       </div>
@@ -673,10 +682,6 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         </div>
         <p class="hint">The Knitting tab finds splits like a neckline with these numbers. To mark one yourself, select rows in the Stitches tab and right-click.</p>
       </fieldset>
-      <div class="zoom">
-        <label for="zoom">Zoom</label>
-        <input id="zoom" type="range" min="10" max="40" step="1">
-      </div>
     </div>
     <p class="derived" id="derived"></p>
   </section>
@@ -792,6 +797,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
           <button class="btn tL" type="button">Hide left half</button>
           <button class="btn tR" type="button">Hide right half</button>
           <button class="btn tFit" type="button" aria-pressed="false" title="Shrinks the grid so the whole sweater panel fits on screen. Click again to go back.">Zoom out to fit</button>
+          <label class="zoomrow">Zoom <input class="zoomIn" id="zoom" type="range" min="10" max="40" step="1" aria-label="Zoom"></label>
         </div>
       </div>
       <div class="grp">
@@ -816,6 +822,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
           <button class="btn tL" type="button">Hide left half</button>
           <button class="btn tR" type="button">Hide right half</button>
           <button class="btn tFit" type="button" aria-pressed="false" title="Shrinks the grid so the whole sweater panel fits on screen. Click again to go back.">Zoom out to fit</button>
+          <label class="zoomrow">Zoom <input class="zoomIn" id="zoomK" type="range" min="10" max="40" step="1" aria-label="Zoom"></label>
         </div>
       </div>
     </div>
@@ -1237,7 +1244,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     for (let r = 0; r < ROWS; r++) for (const nd of vis) { const idx = idxOf(r, nd); if (stitches[idx] || colors[idx] || holds[idx]) syncEl(idx); }
   }
   const syncSectionInputs = () => { for (let r = 0; r < ROWS; r++) secInputs[r].value = section[r]; };
-  const syncControls = () => { for (const k of ["stN", "stCm", "rwN", "rwCm", "wG", "wN", "first", "last", "zoom", "splitGap", "splitRows"]) $(k).value = g[k]; };
+  const syncControls = () => { for (const k of ["stN", "stCm", "rwN", "rwCm", "wG", "wN", "first", "last", "zoom", "splitGap", "splitRows"]) $(k).value = g[k]; $("zoomK").value = g.zoom; };
 
   /* ---------- painting ---------- */
   const undoStack = [];
@@ -1654,12 +1661,13 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       inp.value = g[key];
     });
   }
-  $("zoom").addEventListener("input", (e) => {
+  document.querySelectorAll(".zoomIn").forEach((z) => z.addEventListener("input", (e) => {
     if (fit) { fit = false; syncFitButtons(); }
     g.zoom = +e.target.value;
+    document.querySelectorAll(".zoomIn").forEach((o) => { o.value = g.zoom; });
     keepScroll(applyLayout);
     markDirty();
-  });
+  }));
 
   /* ---------- Splits and the Knitting tab row popup ---------- */
   const splitMarks = new Uint8Array(ROWS);          // 0 automatic, 1 marked as a split, 2 marked as not a split
