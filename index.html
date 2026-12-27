@@ -1843,8 +1843,16 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const occ = (rr, n) => !!(stitches[idxOf(rr, n)] || holds[idxOf(rr, n)]);
     const sVal = (rr) => (n) => stitches[idxOf(rr, n)] + (holds[idxOf(rr, n)] ? 4 : 0);
     // Needles that differ from the row before are red. The previous and next rows are shown small, with the needles that differ from this row in red.
-    $("mStitches").replaceChildren(buildRunBoxes(r, sVal(r), stitchNode, sName, from, to, true, r > 0 && (!side || r - 1 >= it.area.a) ? (n) => occ(r, n) !== occ(r - 1, n) : null));   // the first row of a split is not compared
     const [w0, w1] = side ? sideRange(r, side, it.area) : [g.first, g.last];
+    let chgFn = null;
+    if (r > 0 && (!side || r - 1 >= it.area.a)) {   // the first row of a split is not compared
+      let pa = null, pb = null;
+      for (let nd = w0; nd <= w1; nd++) if (occ(r - 1, nd)) { if (pa === null) pa = nd; pb = nd; }
+      // A decrease: the row below reached further out on a side, so that side's outer needle is marked.
+      const decL = pa !== null && pa < from, decR = pb !== null && pb > to;
+      chgFn = (n) => occ(r, n) !== occ(r - 1, n) || (decL && n === from) || (decR && n === to);
+    }
+    $("mStitches").replaceChildren(buildRunBoxes(r, sVal(r), stitchNode, sName, from, to, true, chgFn));
     const mini = (rr, box, cap, label, cmp) => {
       let a = null, b = null;
       if (rr >= 0 && rr < ROWS) for (let nd = w0; nd <= w1; nd++) if (occ(rr, nd)) { if (a === null) a = nd; b = nd; }
