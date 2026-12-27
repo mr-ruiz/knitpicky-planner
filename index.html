@@ -723,7 +723,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <span class="glabel">Stitches</span>
         <div class="gbtns">
           <button class="btn primary" id="dTransfer" type="button">Transfer Control Points to Stitches</button>
-          <button class="btn primary" id="dTransferOutline" type="button" title="Stamps the Stitch Pattern onto every cell inside the garment outline, from the Top of Bottom Trim up, and outlines the control points too">Transfer Outline to Stitches</button>
+          <button class="btn primary" id="dTransferOutline" type="button" title="Stamps the Stitch Pattern onto every cell inside the garment outline, from the Top of Bottom Trim up, clears everything else above that row, and outlines the control points too">Transfer Outline to Stitches</button>
         </div>
       </div>
     </div>
@@ -2586,7 +2586,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const t = transferPoints();
     $("dNote").textContent = `Outlined ${t.count} cells in the Stitches tab.` + (t.warn.length ? " Not placed or adjusted: " + t.warn.join("; ") + "." : "");
   });
-  /* Transfer Outline to Stitches: stamp the Stitch Pattern onto every cell inside the garment outline.
+  /* Transfer Outline to Stitches: stamp the Stitch Pattern onto every cell inside the garment outline (and clear what is outside it above the trim).
      Rows start at the Top of Bottom Trim (nothing below it). The pattern's lower left box goes at needle 1 on that row, and the pattern repeats
      outward (right) and upward, and continues the same repeat to the left of the center. The slanted edges are straight lines between the control
      points' own cells, so each control point lands exactly on its cell and the rows in between step evenly. */
@@ -2601,8 +2601,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const poly = [[0.5, 1], ...cells.map((c) => [c.n, c.row]), [0.5, cells[cells.length - 1].row]];
     const top = Math.min(ROWS, Math.max(...poly.map((q) => q[1])));
     const mod = (a, m) => ((a % m) + m) % m;
-    const rec = [], warn = [];
-    let placed = 0, skipped = 0;
+    const rec = [], warn = [], region = new Map();
+    let placed = 0, skipped = 0, removed = 0;
     for (let k = tbRow; k <= top; k++) {
       const set = new Set(), xs = [];
       for (let i = 0; i < poly.length; i++) {
@@ -2618,15 +2618,29 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       }
       xs.sort((a, b) => a - b);
       for (let j = 0; j + 1 < xs.length; j += 2) for (let n = Math.ceil(xs[j] - 1e-9); n <= Math.floor(xs[j + 1] + 1e-9); n++) set.add(n);
-      const prow = mod(k - tbRow, stPat.r);
+      const reg = new Set();
+      region.set(k, reg);
       for (const n of set) {
         if (n < 1) continue;
         for (const nn of [n, 1 - n]) {                                // right side, and the matching cell on the left
           if (nn > g.last || nn < g.first) { skipped++; continue; }
-          const ch = stPat.cells[prow * SP_MAX + mod(nn - 1, stPat.c)];
-          if (!ch) continue;                                          // an empty box leaves the cell as it is
-          setLayer(0, idxOf(k - 1, nn), LETTERS.indexOf(ch), rec);
-          placed++;
+          reg.add(nn);
+        }
+      }
+    }
+    // Everything from the Top of Bottom Trim row up is overwritten: inside the outline each cell takes the pattern's stitch (an empty box
+    // empties the cell), and outside the outline every stitch, color and hold is cleared. Rows below the trim are left alone.
+    for (let k = tbRow; k <= ROWS; k++) {
+      const reg = region.get(k), prow = mod(k - tbRow, stPat.r);
+      for (let nd = EXT_MIN; nd <= EXT_MAX; nd++) {
+        const i = idxOf(k - 1, nd);
+        if (reg && reg.has(nd)) {
+          const ch = stPat.cells[prow * SP_MAX + mod(nd - 1, stPat.c)], v = ch ? LETTERS.indexOf(ch) : 0;
+          if (stitches[i] !== v) setLayer(0, i, v, rec);
+          if (v) placed++;
+        } else if (stitches[i] || colors[i] || holds[i]) {
+          setLayer(0, i, 0, rec); setLayer(1, i, 0, rec); setLayer(2, i, 0, rec);
+          removed++;
         }
       }
     }
@@ -2634,7 +2648,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (skipped) warn.push(`${skipped} cells fall outside the needle range (${g.first} to ${g.last})`);
     warn.push(...pts.warn);
     endStroke(rec);
-    note.textContent = `Stamped the Stitch Pattern onto ${placed} cells, from row ${tbRow} (Top of Bottom Trim) up to row ${top}, and outlined ${pts.count} control point cells. Undo in the Stitches tab reverses the stamping.` + (warn.length ? " Note: " + warn.join("; ") + "." : "");
+    note.textContent = `Stamped the Stitch Pattern onto ${placed} cells, from row ${tbRow} (Top of Bottom Trim) up to row ${top}, and cleared ${removed} cells outside the outline. Outlined ${pts.count} control point cells. Undo in the Stitches tab reverses it.` + (warn.length ? " Note: " + warn.join("; ") + "." : "");
   });
   function renderMarks() {
     const frag = document.createDocumentFragment(), depth = new Map();
