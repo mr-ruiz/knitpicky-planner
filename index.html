@@ -2086,9 +2086,33 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     let prev = rowEdges(0);
     for (let r = 1; r < ROWS; r++) {
       const cur = rowEdges(r);
-      // Inside a split each side is knit on its own, and the second side is knit with the carriage reversed, so each side's outer edge
-      // always has the carriage coming from it. Those rows are not flagged.
-      if (cur && prev && !splits.some((x) => r >= x.a && r <= x.b)) {
+      const area = splits.find((x) => r >= x.a && r <= x.b);
+      if (area && r > area.a) {
+        // Inside a split each side is its own piece of knitting. The side knit first moves the way the Direction column says and the second side is
+        // reversed, so each side is checked with its own carriage direction. The first row of a split is not compared.
+        const first = dirRight(area.a) ? "left" : "right";
+        for (const side of ["left", "right"]) {
+          const ext = (row) => {
+            const [w0, w1] = sideRange(row, side, area);
+            let L = null, R = null;
+            for (let nd = w0; nd <= w1; nd++) if (stitches[idxOf(row, nd)]) { if (L === null) L = nd; R = nd; }
+            return L === null ? null : [L, R];
+          };
+          const c = ext(r), pv = ext(r - 1);
+          if (!c || !pv) continue;
+          const left = c[0] - pv[0], right = pv[1] - c[1];
+          const needL = left > thr, needR = right > thr, moves = side === first ? dirRight(r) : !dirRight(r);
+          const pl = (n) => `${n} fewer stitch${n === 1 ? "" : "es"}`;
+          const where = `Row ${r + 1}, ${side} half of the split`;
+          if (needL && needR) {
+            out.push({ r, msg: `${where}: the left edge has ${pl(left)} and the right edge has ${pl(right)} than row ${r}. The carriage can only come from one side.` });
+          } else if (needL && !moves) {
+            out.push({ r, msg: `${where}: the left edge has ${pl(left)} than row ${r}, so the carriage must come from the left and move right (→). This half's carriage moves left (←).` });
+          } else if (needR && moves) {
+            out.push({ r, msg: `${where}: the right edge has ${pl(right)} than row ${r}, so the carriage must come from the right and move left (←). This half's carriage moves right (→).` });
+          }
+        }
+      } else if (cur && prev && !area) {
         const left = cur[0] - prev[0], right = prev[1] - cur[1];
         const needL = left > thr, needR = right > thr, moves = dirRight(r);
         const pl = (n) => `${n} fewer stitch${n === 1 ? "" : "es"}`;
@@ -2299,7 +2323,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
           const m = x.text.match(/>\s*(\d+)/);
           const thr = m ? +m[1] : 1;
           x.items = checkCarriage(thr);
-          x.by = `Checked: a decrease of more than ${thr} stitch${thr === 1 ? "" : "es"} on one side (measured at the outer edges of each row) needs the carriage to be coming from that side, using the Direction column. Rows inside a split are skipped, because each side is knit on its own with the carriage reversed for the second side.`;
+          x.by = `Checked: a decrease of more than ${thr} stitch${thr === 1 ? "" : "es"} on one side (measured at the outer edges of each row) needs the carriage to be coming from that side, using the Direction column. Inside a split each half is checked on its own, with its own carriage direction (the second half is knit with the carriage reversed); the first row of a split is not compared.`;
           for (const it of x.items) { badRows.add(it.r); dirEls[it.r].classList.add("bad"); totEls[it.r].classList.add("bad"); }
         } else if (x.kind === "hold") {
           x.items = checkHold();
@@ -2669,20 +2693,36 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     // Both sides are worked out together. The outline gives each row's ideal right half (and the left half is its mirror image), but Rule 2 says
     // a side may lose more than 1 stitch against the row below only when the carriage is coming from that side. When both sides want a bigger
     // decrease on the same row, the carriage side takes it and the other side loses 1 and finishes on the next row, when the carriage has turned.
-    // Rows in a split (the neckline) are left as the outline has them: there the second side is knit with the carriage reversed.
-    let prevR = null, prevL = null, delayed = 0;
+    // Inside a split (the neckline) each half is knit on its own and the two carriages move in opposite directions, so the halves stay mirror
+    // images: when the right half's carriage comes from its inner edge, the left half's comes from its inner edge too, and the same for the outer
+    // edges. Each half follows Rule 2 on both of its edges (its inner edge, next to the center, and its outer edge). The first row of a split is placed as drawn.
+    let prevR = null, prevL = null, delayed = 0, prevI = null, spStart = -1;
     for (let k = tbRow; k <= top; k++) {
       const S = ideal.get(k), reg = new Set();
       region.set(k, reg);
-      if (!S.length) { prevR = prevL = null; continue; }
+      if (!S.length) { prevR = prevL = prevI = null; spStart = -1; continue; }
       const ER = S[S.length - 1];
       let gap = false;
       for (let i = 1; i < S.length; i++) if (S[i] - S[i - 1] - 1 >= g.splitGap) gap = true;
       const inSplit = splitMarks[k - 1] === 1 || (splitMarks[k - 1] !== 2 && (S[0] > 1 || gap));
       const add = (nd) => { if (nd > g.last || nd < g.first) skipped++; else reg.add(nd); };
+      if (!inSplit) { spStart = -1; prevI = null; }
       if (inSplit) {
-        for (const n of S) { add(n); add(1 - n); }
-        prevR = ER; prevL = 1 - ER;
+        if (spStart < 0) spStart = k;
+        let I = S[0], E = ER;
+        if (prevI !== null) {
+          // Which way the right half's carriage moves: the side knit first follows the Direction column, the other side is reversed.
+          const firstIsRight = !dirRight(spStart - 1);
+          const rightMovesRight = firstIsRight ? dirRight(k - 1) : !dirRight(k - 1);
+          // Moving right, the right half's carriage comes from its inner edge (the left one); moving left it comes from its outer edge.
+          if (I - prevI > 1 && !rightMovesRight) { I = prevI + 1; delayed++; }    // the inner edge may only lose 1 now
+          if (prevR - E > 1 && rightMovesRight) { E = prevR - 1; delayed++; }     // the outer edge may only lose 1 now
+        }
+        const cellsR = new Set(S);
+        for (let n = I; n < S[0]; n++) cellsR.add(n);                 // inner edge held back: keep the extra stitches
+        for (let n = ER + 1; n <= E; n++) cellsR.add(n);              // outer edge held back
+        for (const n of cellsR) { add(n); add(1 - n); }
+        prevR = E; prevL = 1 - E; prevI = I;
         continue;
       }
       let R = ER, L = 1 - ER;
