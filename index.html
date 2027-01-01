@@ -144,7 +144,11 @@ legend { padding: 0; font-weight: 600; font-size: 13px; }
 #appView { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 #homeView { min-width: 0; }
 .subh { margin: 16px 0 0; font-size: 13px; font-weight: 600; }
-.pband { padding: 0 0 14px; }
+.pband { padding: 0 0 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+.pnotes { flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.pnotes label, .trimnotes label { font-weight: 600; color: var(--ink); }
+.pnotes textarea, .trimnotes textarea { width: 100%; flex: 1; min-height: 3.2em; resize: vertical; font: 13px/1.4 var(--font-ui); color: var(--ink); background: var(--paper); border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 10px; }
+.pnotes textarea:focus, .trimnotes textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pamt { margin-top: 0; font-weight: 600; color: var(--ink); width: fit-content; max-width: 100%; }
 .gline.total { color: var(--ink); font-weight: 600; }
 .gline output { font: 600 14px var(--font-num); }
@@ -713,6 +717,10 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       <input id="pieceAmt" type="number" min="0" step="any" inputmode="decimal">
       <span>g</span>
     </div>
+    <div class="setup pnotes">
+      <label for="pieceNotes" id="pieceNotesLab">Front notes</label>
+      <textarea id="pieceNotes" rows="2" maxlength="5000" spellcheck="true" placeholder="Anything you want to remember about this piece"></textarea>
+    </div>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Pattern sections" id="tablist">
@@ -921,6 +929,10 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         <span>g (one band, counted twice)</span>
       </div>
     </section>
+    <section class="setup trimnotes" aria-labelledby="trH_notes">
+      <h2 id="trH_notes">Trim notes</h2>
+      <textarea id="trimNotes" rows="4" maxlength="5000" spellcheck="true" aria-label="Trim notes" placeholder="Anything you want to remember about the trims"></textarea>
+    </section>
   </div>
   </div>
   </div>
@@ -1083,6 +1095,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   }
   let flags = [], badRows = new Set(), hasCheck = false;
   const yarn = { url: "" };
+  const notes = { front: "", back: "", sleeve: "", trims: "" };   // free text for each tab
   const amts = { front: "", back: "", sleeve: "", collar: "", band: "" };   // grams used, for each piece and trim
   const trims = { collar: { w: "", l: "" }, band: { w: "", l: "" } };        // centimetres
   const DIRS = ["Vertical", "Horizontal"];
@@ -2904,7 +2917,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
       v: 5, first: g.first, last: g.last, zoom: g.zoom,
       gauge: { stN: g.stN, stCm: g.stCm, rwN: g.rwN, rwCm: g.rwCm }, gx: JSON.parse(JSON.stringify(gx)),
       weight: { g: g.wG, n: g.wN }, split: { gap: g.splitGap, rows: g.splitRows },
-      yarn: { url: yarn.url }, amt: { ...amts }, trims: JSON.parse(JSON.stringify(trims)),
+      yarn: { url: yarn.url }, amt: { ...amts }, notes: { ...notes }, trims: JSON.parse(JSON.stringify(trims)),
     };
   }
   function applyShared(d) {
@@ -2921,6 +2934,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     yarn.url = typeof ya.url === "string" ? ya.url.slice(0, 2000) : "";
     const am = d.amt && typeof d.amt === "object" ? d.amt : {}, okAmt = (v) => (Number.isFinite(v) && v >= 0 && v <= 1e6 ? v : "");
     for (const k of Object.keys(amts)) amts[k] = okAmt(am[k]);
+    const nt = d.notes && typeof d.notes === "object" ? d.notes : {};
+    for (const k of Object.keys(notes)) notes[k] = typeof nt[k] === "string" ? nt[k].slice(0, 5000) : "";
     if (!d.amt && (ya.unit === "g" || ya.unit === undefined)) amts.front = okAmt(ya.amt);   // the one shared amount from before is Front's
     const tr = d.trims && typeof d.trims === "object" ? d.trims : {};
     for (const k of Object.keys(trims)) for (const f of ["w", "l"]) trims[k][f] = okAmt(tr[k] && tr[k][f]);
@@ -2979,6 +2994,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     pieceData.front = pieceData.back = pieceData.sleeve = null; dirtyPieces.clear(); lastShared = null;
   }
   const fmtGrams = (n) => (Math.round(n * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const PIECE_NAME = { front: "Front", back: "Back", sleeve: "Sleeve" };
   const AMT_LABEL = { front: "Front amount used", back: "Back amount used", sleeve: "Sleeve amount used (one sleeve, counted twice)" };
   function renderTotal() {
     const n = (v) => (v === "" ? 0 : v);
@@ -3007,6 +3023,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     const put = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v; };
     $("pieceAmtLab").textContent = AMT_LABEL[curPiece];
     put("pieceAmt", amts[curPiece]); put("amt_collar", amts.collar); put("amt_band", amts.band);
+    $("pieceNotesLab").textContent = `${PIECE_NAME[curPiece] || "Piece"} notes`;
+    put("pieceNotes", notes[curPiece] || ""); put("trimNotes", notes.trims);
     for (const k of Object.keys(trims)) for (const f of ["w", "l"]) put(`tr_${k}_${f}`, trims[k][f]);
     renderTotal(); renderTrims();
   }
@@ -3021,6 +3039,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     e.addEventListener("change", () => { e.value = get(); e.removeAttribute("aria-invalid"); });
   }
   bindAmt("pieceAmt", () => amts[curPiece], (v) => { amts[curPiece] = v; });
+  $("pieceNotes").addEventListener("input", () => { if (curPiece in notes) notes[curPiece] = $("pieceNotes").value; markDirty(); });
+  $("trimNotes").addEventListener("input", () => { notes.trims = $("trimNotes").value; markDirty(); });
   bindAmt("amt_collar", () => amts.collar, (v) => { amts.collar = v; });
   bindAmt("amt_band", () => amts.band, (v) => { amts.band = v; });
   for (const k of Object.keys(trims)) for (const f of ["w", "l"]) bindAmt(`tr_${k}_${f}`, () => trims[k][f], (v) => { trims[k][f] = v; });
