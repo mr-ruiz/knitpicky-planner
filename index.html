@@ -57,7 +57,7 @@ input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-i
   --ok: #2E7D4F;
   --warn: #B4531A;
   --hold: #D32F2F;
-  --pt1: #7B61FF; --pt2: #F28C28; --pt3: #14A38B; --pt4: #2F7FE0; --pt5: #D6409F; --pt6: #7FAF1B; --pt7: #A66A3F; --pt8: #C9A400; --pt9: #D0463B;
+  --pt1: #7B61FF; --pt2: #F28C28; --pt3: #14A38B; --pt4: #2F7FE0; --pt5: #D6409F; --pt6: #7FAF1B; --pt7: #A66A3F; --pt8: #C9A400; --pt9: #0FB5D6;
   --p1: #1F3A5F; --t1: #FFFFFF;
   --p2: #D4472E; --t2: #FFFFFF;
   --p3: #E3A72F; --t3: #1B2430;
@@ -1390,7 +1390,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     hover(hp);
     if (mode !== "stitch") return;
     if (!stroke && hp && e.shiftKey && anchorCol() >= 0) {
-      const b = rectBounds(hp), st = field.style;
+      const b = rectBounds(hp), st = bandRect.style;
       st.setProperty("--rc", b.c0); st.setProperty("--rr", b.r0);
       st.setProperty("--rw", b.c1 - b.c0 + 1); st.setProperty("--rh", b.r1 - b.r0 + 1);
       bandRect.hidden = false;
@@ -1452,8 +1452,9 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (hovR >= 0) { rowEls(hovR).forEach((e) => e.classList.remove("hov")); hovR = -1; }
     if (!p) { bandRow.hidden = true; bandCol.hidden = true; bandRect.hidden = true; readout.textContent = idleText(); return; }
     clearTimeout(flashTimer);
-    field.style.setProperty("--br", p.r);
-    field.style.setProperty("--bc", p.c);
+    // Set on the band elements themselves: a variable set on the grid would restyle every cell on every mouse move.
+    bandRow.style.setProperty("--br", p.r);
+    bandCol.style.setProperty("--bc", p.c);
     bandRow.hidden = false; bandCol.hidden = false;
     rowEls(p.r).forEach((e) => e.classList.add("hov")); hovR = p.r;
     const idx = idxOf(p.r, vis[p.c]), st = stitches[idx], co = colors[idx], ho = holds[idx];
@@ -1541,8 +1542,8 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     if (!rg) { bandSel.hidden = true; numBtn.disabled = true; }
     else {
       for (let r = rg[0]; r <= rg[1]; r++) rowEls(r).forEach((e) => e.classList.add("sel"));
-      field.style.setProperty("--sl", rg[0]);
-      field.style.setProperty("--sn", rg[1] - rg[0] + 1);
+      bandSel.style.setProperty("--sl", rg[0]);
+      bandSel.style.setProperty("--sn", rg[1] - rg[0] + 1);
       bandSel.hidden = false; numBtn.disabled = false;
     }
     if (hovR < 0) readout.textContent = idleText();
