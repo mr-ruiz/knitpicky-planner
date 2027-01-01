@@ -883,6 +883,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
         </div>
       </div>
     </div>
+    <p class="readout" id="stCount" aria-live="polite"></p>
   </section>
   </div>
 
@@ -1284,13 +1285,20 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     syncEl(idx);
   }
   let splitTimer = 0;
+  // Total stitches on the piece (K, P and T), shown under the grid.
+  function updateCount() {
+    let k = 0, pu = 0, t = 0;
+    for (let i = 0; i < stitches.length; i++) { const v = stitches[i]; if (v === 1) k++; else if (v === 2) pu++; else if (v === 3) t++; }
+    const f = (n) => n.toLocaleString("en-US");
+    $("stCount").textContent = `Total stitches: ${f(k + pu + t)}  (K ${f(k)} · P ${f(pu)} · T ${f(t)})`;
+  }
   function endStroke(rec) {
     if (!rec.length) return;
     undoStack.push(rec);
     if (undoStack.length > 100) undoStack.shift();
     undoBtn.disabled = false;
     invalidateCheck();
-    clearTimeout(splitTimer); splitTimer = setTimeout(() => { if (mode !== "draft") refreshSplits(); }, 150);
+    clearTimeout(splitTimer); splitTimer = setTimeout(() => { if (mode !== "draft") refreshSplits(); updateCount(); }, 150);
     markDirty();
   }
   function undo() {
@@ -1299,6 +1307,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     for (let i = rec.length - 3; i >= 0; i -= 3) setLayer(rec[i], rec[i + 1], rec[i + 2], null);
     undoBtn.disabled = undoStack.length === 0;
     invalidateCheck();
+    updateCount();
     markDirty();
   }
   // Each active brush layer sets its value, or clears it when the first cell already holds that value.
@@ -2771,6 +2780,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     }
     sel = null; renderSel();
     showCheckPanel();
+    updateCount();
     if (m === "knit") enterKnit(); else if (m === "stitch") refreshSplits();
     if (m === "draft") enterDraft();
     if (work && !wasWork) {
@@ -3061,7 +3071,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
   function refreshAll() {
     undoStack.length = 0; undoBtn.disabled = true;
     hasCheck = false; clearMarks(); checkPanel.classList.remove("stale"); showCheckPanel();
-    syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs();
+    syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs(); updateCount();
     sel = null; renderSel();
     if (mode === "knit") enterKnit(); else if (mode === "stitch") refreshSplits();
     delete dCanvas.dataset.centered;
@@ -3505,7 +3515,7 @@ input[type="number"][aria-invalid="true"] { border-color: var(--warn); }
     { const h = parseHash(); curPiece = h.home ? "front" : h.piece; trimsOn = !!h.trims; }
     syncPieceTabs();
     setPieceCfg(pieceCfg());
-    syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs();
+    syncControls(); syncYarn(); syncGx(); syncBrushUI(); layoutColumns(); syncSectionInputs(); updateDirs(); updateCount();
     setMode(parseHash().mode || "stitch");
     const timer = setTimeout(() => { if (!indexLoaded) { unlock(); setStatus("slow"); } }, 10000);
     try {
